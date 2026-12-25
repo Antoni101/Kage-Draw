@@ -485,3 +485,215 @@ button { font-size: 9px; line-height: 1.45; }
 @keyframes scenery-drift { from { translate: -7px 0; } to { translate: 7px 0; } }
 @media (prefers-reduced-motion: reduce) { .zone-base .base-hills, .zone-field .base-hills, .zone-cave .base-hills, .zone-base .base-moon, .zone-field .base-moon, .flame, .zone-cave .enemy-character { animation: none; } }
 .enemy-label { white-space: nowrap; }
+/* Cleaner card and menu surfaces */
+.card { border-radius: 8px; }
+.card-description, .deck-card .card-description { background: #ffffff19; color: #fff3df; backdrop-filter: blur(4px); border: 1px solid #ffffff1c; border-radius: 3px; text-shadow: 0 1px 3px #000a; }
+.enemy-intent .card-description { background: transparent; border-color: transparent; }
+.deck-modal { padding: 18px; }.deck-modal h2 { font-size: 15px; }.deck-modal h3 { font-size: 11px; margin: 18px 0 9px; }
+.deck-modal p, .deck-modal .deck-note, .inventory-modal .deck-note, .shop-item p { font-size: 8px; line-height: 1.5; }
+.modal-heading p { margin: 5px 0; }.inventory-modal .inventory-summary { font-size: 8px; padding: 7px; margin: 7px 0; }
+/* Borderless battle close-ups */
+.battle-portrait { position: relative; overflow: hidden; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.battle-portrait::before { content: ''; position: absolute; inset: 8px 0 0; background: radial-gradient(ellipse, #07080b99, transparent 72%); }
+.player-portrait .portrait-head { top: 7px; left: 27px; width: 46px; height: 39px; }
+.player-portrait .portrait-body { top: 46px; left: 15px; width: 70px; height: 62px; }
+.battle-portrait.enemy-portrait { background: transparent; }
+.battle-portrait.enemy-portrait .enemy-character { left: 30px; bottom: -55px; transform: scale(1.9); }
+/* Stepped walking with independent limbs */
+.player-character .pixel-legs, .npc-character .pixel-legs { border: 0; background: transparent; animation: none !important; }
+.player-character .pixel-legs::before, .player-character .pixel-legs::after, .npc-character .pixel-legs::before, .npc-character .pixel-legs::after { content: ''; position: absolute; top: 0; width: 9px; height: 22px; background: #252d38; }
+.player-character .pixel-legs::before, .npc-character .pixel-legs::before { left: 0; }.player-character .pixel-legs::after, .npc-character .pixel-legs::after { right: 0; }
+.player-character.walking:not(.jumping):not(.crouching) .pixel-legs::after, .npc-character .pixel-legs::after { animation: leg-lift .4s steps(2, end) infinite alternate; }
+.pixel-arms { position: absolute; top: 25px; left: 0; width: 40px; height: 25px; }
+.pixel-arms::before, .pixel-arms::after { content: ''; position: absolute; top: 0; width: 6px; height: 22px; background: var(--npc-skin, #e3bd93); border: 2px solid #354858; transform-origin: top center; }
+.pixel-arms::before { left: 0; }.pixel-arms::after { right: 0; }
+.player-character.walking:not(.jumping):not(.crouching) .pixel-arms::before, .npc-character .pixel-arms::before { animation: arm-sway .4s steps(2, end) infinite alternate; }
+.player-character.walking:not(.jumping):not(.crouching) .pixel-arms::after, .npc-character .pixel-arms::after { animation: arm-sway .4s steps(2, end) infinite alternate-reverse; }
+@keyframes leg-lift { to { transform: translateY(-6px); } }
+@keyframes arm-sway { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+/* A quiet, stable ground rather than large repeating tiles. */
+.base-ground { border-top: 8px solid #71865b; background: linear-gradient(to bottom, #7b674b 0 13px, #60503e 13px 55px, #514337 55px 100%); }
+.zone-cave .base-ground { border-top-color: #898178; background: linear-gradient(to bottom, #77716b 0 13px, #5c5652 13px 55px, #4a4543 55px 100%); }
+.npc-arriving { animation: npc-enter 1.7s steps(12, end) both; }
+@keyframes npc-enter { from { transform: translateX(var(--arrival-offset)); } to { transform: translateX(0); } }
+.skip-turn { position: fixed; z-index: 3; bottom: 230px; left: calc(50% + 75px); padding: 8px 10px; border: 1px solid #b99d75; border-radius: 5px; background: #302b34e8; color: #f2e3c8; cursor: pointer; font-size: 8px; }
+.skip-turn:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .npc-arriving, .pixel-arms::before, .pixel-arms::after, .pixel-legs::after { animation: none !important; } }
+.dialogue-highlight { padding: 0; background: transparent; color: #ffe168; }
+.guide-dialogue, .guide-dialogue.guide-battle { bottom: 12px; }
+.guide-reopen, .guide-reopen.guide-battle { bottom: 12px; }
+.dialogue-backdrop { align-items: end; padding-bottom: 12px; }
+/* Unoutlined characters and health bars */
+.health-track, .area-health { border: 0; }
+.npc-character .pixel-head, .npc-character .pixel-body,
+.enemy-character .pixel-head, .enemy-character .pixel-body { border: 0; }
+.npc-character .pixel-arms::before, .npc-character .pixel-arms::after { border: 0; }
+.npc-character .pixel-arms::before, .npc-character .pixel-arms::after { animation-duration: .8s; }
+/* NPC outlines follow each character's skin tone. */
+.npc-character .pixel-head, .npc-character .pixel-body { border: 4px solid color-mix(in srgb, var(--npc-skin, #e3bd93) 65%, #000); }
+.npc-character .pixel-arms::before, .npc-character .pixel-arms::after { border: 2px solid color-mix(in srgb, var(--npc-skin, #e3bd93) 65%, #000); }
+/* Softer outlines and ground shadows */
+.npc-character .pixel-head, .npc-character .pixel-body { border-width: 2px; border-color: color-mix(in srgb, var(--npc-skin, #e3bd93) 80%, #000); }
+.npc-character .pixel-arms::before, .npc-character .pixel-arms::after { border-width: 1px; border-color: color-mix(in srgb, var(--npc-skin, #e3bd93) 80%, #000); }
+.player-character::before, .npc-character::before { content: ''; position: absolute; z-index: -1; left: -3px; bottom: -4px; width: 46px; height: 9px; border-radius: 50%; background: #17130f85; filter: blur(2px); }
+.npc-arriving { animation-duration: 3s; animation-timing-function: ease-in-out; }
+.save-slots-backdrop { z-index: 8; }
+.save-slots-modal { width: 480px; }
+.save-slots-modal .modal-heading p { margin: 7px 0 0; color: #c7b9a9; }
+.save-slot-list { display: grid; gap: 9px; margin-top: 18px; }
+.save-slot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid #736456; border-radius: 7px; background: #ffffff0a; }
+.slot-details { display: flex; flex-direction: column; gap: 4px; }.slot-details strong { color: #f6e6cf; }.slot-details span, .slot-details small { color: #c7b9a9; font-size: 10px; }
+.slot-actions { display: flex; gap: 6px; }.slot-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.slot-delete { padding: 8px 10px; border: 1px solid #aa7771; border-radius: 6px; background: #4a3032; color: #f7ded8; cursor: pointer; }
+.slot-confirm { flex-basis: 100%; display: flex; align-items: center; gap: 8px; padding-top: 9px; border-top: 1px solid #ffffff20; color: #f1d4ae; font-size: 11px; }.slot-confirm button { padding: 5px 8px; border: 1px solid #a98c6c; border-radius: 4px; background: #514135; color: #fff1d8; cursor: pointer; }
+/* Two-tone player and friendly NPCs */
+.player-character .pixel-head, .player-character .pixel-body,
+.npc-character .pixel-head, .npc-character .pixel-body {
+  background: var(--npc-skin, #e3bd93);
+  border: 2px solid color-mix(in srgb, var(--npc-skin, #e3bd93) 80%, #000);
+}
+.player-character .pixel-arms::before, .player-character .pixel-arms::after,
+.npc-character .pixel-arms::before, .npc-character .pixel-arms::after {
+  background: var(--npc-skin, #e3bd93);
+  border: 1px solid color-mix(in srgb, var(--npc-skin, #e3bd93) 80%, #000);
+}
+.player-character .pixel-legs::before, .player-character .pixel-legs::after,
+.npc-character .pixel-legs::before, .npc-character .pixel-legs::after {
+  box-sizing: border-box;
+  background: var(--npc-skin, #e3bd93);
+  border: 1px solid color-mix(in srgb, var(--npc-skin, #e3bd93) 80%, #000);
+}
+.player-character::before { background: #17130f42; filter: blur(2px); }
+.npc-character::before { background: #17130f32; filter: blur(2px); }
+.player-portrait .portrait-head, .player-portrait .portrait-body,
+.inventory-avatar .pixel-head, .inventory-avatar .pixel-body { background: #e3bd93; border: 2px solid #b99777; }
+.inventory-avatar .pixel-legs { border-left-color: #e3bd93; border-right-color: #e3bd93; }
+.npc-character .pixel-head, .npc-character .pixel-body { border-width: 3px; }
+.npc-character .pixel-arms::before, .npc-character .pixel-arms::after { border-width: 2px; }
+.map-button { position: fixed; z-index: 3; top: 24px; left: 50%; transform: translateX(-50%); width: 42px; height: 42px; padding: 4px; border: 0; background: transparent; opacity: .25; cursor: pointer; transition: opacity .2s ease, filter .2s ease; }
+.map-button:hover, .map-button:focus-visible { opacity: 1; filter: drop-shadow(0 0 7px #f4d591); }
+.map-button:disabled { opacity: .12; cursor: not-allowed; }
+.map-button svg { display: block; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 3px 3px #000a); }
+.map-destinations { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0 6px; }
+.map-destinations button { display: flex; min-height: 145px; flex-direction: column; align-items: center; justify-content: center; gap: 11px; padding: 12px; border: 1px solid #9f886b; border-radius: 6px; background: #ffffff0c; color: #f6e8d0; cursor: pointer; }
+.map-destinations button:hover { background: #ffffff1c; border-color: #dfc895; }
+.map-destinations button span { font-size: 28px; }.map-destinations button strong { font-size: 9px; }.map-destinations button small { font-size: 7px; line-height: 1.6; color: #ccbda9; }
+/* Two-tone enemies, with the same light ground shadow as friendly characters. */
+.enemy-character .pixel-head, .enemy-character .pixel-body {
+  background: var(--enemy-color, #69b44b);
+  border: 3px solid color-mix(in srgb, var(--enemy-color, #69b44b) 80%, #000);
+}
+.enemy-character .pixel-legs { border-left-color: color-mix(in srgb, var(--enemy-color, #69b44b) 80%, #000); border-right-color: color-mix(in srgb, var(--enemy-color, #69b44b) 80%, #000); }
+.enemy-character::before { content: ''; position: absolute; z-index: -1; left: -3px; bottom: -4px; width: 46px; height: 9px; border-radius: 50%; background: #17130f32; filter: blur(2px); }
+.battle-energy { left: 20px; bottom: 150px; transform: none; font-size: 15px; }
+.battle-energy span { font-size: 20px; }
+.start-content h1 { animation: title-float 5s ease-in-out infinite; }
+@keyframes title-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.audio-icon-button { position: fixed; z-index: 5; top: 17px; right: 64px; width: 34px; height: 34px; padding: 4px; border: 0; background: transparent; color: #f0dfc4; cursor: pointer; filter: drop-shadow(0 2px 4px #000a); }
+.audio-icon-button svg { display: block; width: 100%; height: 100%; }.audio-icon-button:hover { color: #ffe28d; }
+.settings-button { border: 0; background: transparent; filter: drop-shadow(0 2px 4px #000a); }
+.camp-tent { left: 40%; }.campfire { left: 53%; z-index: 2; }
+.campfire-prompt { position: absolute; z-index: 4; bottom: 56px; left: 50%; transform: translateX(-50%); width: max-content; padding: 7px 9px; border: 1px solid #dec89a; border-radius: 5px; background: #2a242cef; color: #fff1d7; cursor: pointer; font-size: 8px; }
+.map-destinations button { position: relative; overflow: hidden; isolation: isolate; }
+.map-destinations button .map-preview { position: absolute; z-index: -1; inset: -3px; filter: blur(.8px) brightness(.54); }
+.map-preview svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.map-destinations button strong, .map-destinations button small { text-shadow: 0 2px 4px #000; }
+/* Every character body-part outline uses the same width. */
+.player-character .pixel-head, .player-character .pixel-body, .npc-character .pixel-head, .npc-character .pixel-body, .enemy-character .pixel-head, .enemy-character .pixel-body { border-width: 2px; }
+.player-character .pixel-arms::before, .player-character .pixel-arms::after, .npc-character .pixel-arms::before, .npc-character .pixel-arms::after,
+.player-character .pixel-legs::before, .player-character .pixel-legs::after, .npc-character .pixel-legs::before, .npc-character .pixel-legs::after { border-width: 2px; }
+.enemy-character .pixel-legs { border: 0; }
+.enemy-character .pixel-legs::before, .enemy-character .pixel-legs::after { content: ''; position: absolute; top: 0; width: 9px; height: 22px; box-sizing: border-box; background: var(--enemy-color, #69b44b); border: 2px solid color-mix(in srgb, var(--enemy-color, #69b44b) 80%, #000); }
+.enemy-character .pixel-legs::before { left: 0; }.enemy-character .pixel-legs::after { right: 0; }
+.enemy-spider .pixel-legs::before, .enemy-spider .pixel-legs::after { height: 16px; transform: rotate(20deg); }
+.inventory-avatar .pixel-legs { border: 0; }.inventory-avatar .pixel-legs::before, .inventory-avatar .pixel-legs::after { content: ''; position: absolute; top: 0; width: 9px; height: 22px; box-sizing: border-box; background: #e3bd93; border: 2px solid #b99777; }.inventory-avatar .pixel-legs::before { left: 0; }.inventory-avatar .pixel-legs::after { right: 0; }
+@media (prefers-reduced-motion: reduce) { .start-content h1 { animation: none; } }
+.audio-icon-button { top: auto; right: auto; bottom: 18px; left: 18px; }
+.audio-icon-button.audio-in-game { bottom: 20px; left: 75px; }
+.audio-menu-hint { position: fixed; z-index: 5; left: 60px; bottom: 25px; padding: 7px 9px; border-radius: 5px; background: #211d25d9; color: #e8d7bc; font: 10px/1.4 Arial, sans-serif; pointer-events: none; }
+.card-art { background: transparent; border: 0; box-shadow: none; }
+.card-art .pixel-glyph { filter: drop-shadow(0 2px 3px #0008); }
+/* Keep friendly sprites aligned and animated consistently. */
+.player-character .pixel-head, .player-character .pixel-body,
+.npc-character .pixel-head, .npc-character .pixel-body { border-width: 2px; }
+.player-character .pixel-legs::before, .player-character .pixel-legs::after,
+.npc-character .pixel-legs::before, .npc-character .pixel-legs::after { border-width: 2px; }
+.player-character .pixel-body, .npc-character .pixel-body { left: 8px; width: 24px; }
+.npc-character .pixel-head, .npc-character .pixel-body { animation: retro-body .36s steps(2, end) infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .npc-character .pixel-head, .npc-character .pixel-body { animation: none; } }
+/* The head stays centered and only the legs animate while walking. */
+.player-character .pixel-head, .npc-character .pixel-head, .inventory-avatar .pixel-head { left: 5px; width: 30px; }
+.inventory-avatar .pixel-body { left: 8px; width: 24px; }
+.player-portrait .portrait-head { left: 23px; width: 54px; }
+.player-portrait .portrait-body { left: 27px; width: 46px; }
+.player-character .pixel-head, .player-character .pixel-body,
+.npc-character .pixel-head, .npc-character .pixel-body { animation: none !important; }
+.npc-character { transition: left .3s linear; }
+.npc-character .pixel-legs::before, .npc-character .pixel-legs::after { animation: none; }
+.player-character.walking:not(.jumping):not(.crouching) .pixel-legs::before,
+.npc-character.npc-moving .pixel-legs::before { animation: leg-lift .4s steps(2, end) infinite alternate; }
+.player-character.walking:not(.jumping):not(.crouching) .pixel-legs::after,
+.npc-character.npc-moving .pixel-legs::after { animation: leg-lift .4s steps(2, end) infinite alternate-reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .player-character .pixel-legs::before, .player-character .pixel-legs::after,
+  .npc-character .pixel-legs::before, .npc-character .pixel-legs::after { animation: none !important; }
+}
+.health-track { position: relative; }
+.health-numbers { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 8px; line-height: 1; text-shadow: 0 1px 3px #000, 1px 0 2px #000; }
+.health-enemy { display: flex; align-items: center; gap: 8px; }
+.health-enemy .health-heading { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 8px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.health-enemy .health-heading > span { overflow: hidden; text-overflow: ellipsis; }
+.health-enemy .health-track { flex: 1 0 110px; min-width: 110px; }
+.health-enemy .health-numbers { font-size: 7px; }
+/* Narrower game stage with a soft edge. */
+main { width: 960px; }
+main::after { content: ''; position: absolute; z-index: 50; inset: 0; pointer-events: none; box-shadow: inset 0 0 3px 3px #08090c99; }
+.base-hills { left: -15%; right: -15%; }
+.card-cost { color: #ffe16a; border-color: #d5b34e; }
+.card-description, .deck-card .card-description { background: transparent; border: 0; backdrop-filter: none; color: #fff3df; text-shadow: 0 2px 3px #000a; }
+.merchant-modal { display: flex; flex-direction: column; overflow: hidden; width: min(900px, 100%); }
+.merchant-tabs { display: flex; gap: 8px; margin: 10px 0 0; padding-bottom: 10px; border-bottom: 1px solid #ffffff24; }
+.merchant-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #c5b6a3; cursor: pointer; font-size: 8px; }
+.merchant-tabs button[aria-selected='true'] { border-color: #b89b71; background: #ffffff0e; color: #ffe8bd; }
+.merchant-tabs .pixel-glyph { width: 19px; height: 19px; }
+.merchant-content { min-height: 340px; }
+.merchant-content h3 { margin: 14px 0 8px; }
+.merchant-content .potion-grid { padding-top: 22px; }
+.merchant-item-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.merchant-item-grid .shop-item { padding: 10px; }
+.merchant-item-grid .shop-item p { margin: 7px 0; }
+.merchant-pagination { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 13px; color: #d5c2a4; font-size: 8px; }
+.merchant-pagination button { padding: 7px 9px; border: 1px solid #9f886b; border-radius: 5px; background: #514135; color: #fff1d8; cursor: pointer; font-size: 8px; }
+.merchant-pagination button:disabled { opacity: .4; cursor: not-allowed; }
+/* Balanced proportions for the player and friendly NPCs. */
+.player-character .pixel-head, .npc-character .pixel-head, .inventory-avatar .pixel-head { top: 4px; left: 5px; width: 30px; height: 25px; }
+.player-character .pixel-body, .npc-character .pixel-body, .inventory-avatar .pixel-body { top: 29px; left: 6px; width: 28px; height: 29px; }
+.player-character .pixel-legs, .npc-character .pixel-legs, .inventory-avatar .pixel-legs { top: 58px; left: 6px; width: 28px; height: 17px; }
+.player-character .pixel-legs::before, .player-character .pixel-legs::after,
+.npc-character .pixel-legs::before, .npc-character .pixel-legs::after,
+.inventory-avatar .pixel-legs::before, .inventory-avatar .pixel-legs::after { width: 11px; height: 17px; }
+.encounter-transition strong { font: normal 22px/1.5 'Grim Pixel', monospace; letter-spacing: .08em; text-shadow: 3px 3px #34212a, 0 0 12px #ff916a99; }
+/* Friendly characters share the player's skin tone and wear blue shirts. */
+.npc-character .pixel-body { background: #6f9ec8; border-color: #4b7295; }
+.audio-icon-button, .audio-icon-button.audio-in-game { left: 16px; bottom: 16px; }
+.flee-button { left: 60px; }
+/* Keep the guide readable above shops and menus. */
+.guide-dialogue, .guide-reopen { z-index: 10; }
+.guide-dialogue.guide-above-dialogue, .guide-reopen.guide-above-dialogue { bottom: 190px; }
+.map-destinations button[data-locked='true'] { opacity: .55; }
+.area-warning { position: fixed; z-index: 12; top: 62px; left: 50%; transform: translateX(-50%); max-width: 490px; padding: 10px 12px; border: 1px solid #c6a56e; border-radius: 5px; background: #242027f2; color: #ffe4ad; text-align: center; font-size: 8px; line-height: 1.6; box-shadow: 0 4px 12px #0008; }
+
+/* Keep battle information compact and reward progress deliberately stepped. */
+.intent-card .enemy-card-mark { display: none; }
+.enemy-label.enemy-dangerous, .health-dangerous .health-heading { color: #ff625c; }
+.xp-fill { animation-timing-function: steps(12, end); }
+.start-content h1 { margin-bottom: 12px; }
+.start-content .start-credit { margin: 0 0 28px; font-size: 8px; }
+
+/* Keep tutorial text clear of the bottom controls. */
+.guide-dialogue, .guide-dialogue.guide-battle { bottom: 86px; }
+.guide-reopen, .guide-reopen.guide-battle { bottom: 86px; }
+.guide-dialogue.guide-above-dialogue, .guide-reopen.guide-above-dialogue { bottom: 190px; }
+.audio-start-prompt { position: fixed; z-index: 11; left: 18px; bottom: 60px; max-width: 240px; padding: 10px; border: 1px solid #b49870; border-radius: 5px; background: #211d25f5; color: #f5e6cd; box-shadow: 0 4px 12px #0008; font-size: 8px; line-height: 1.6; }
+.audio-start-prompt p { margin: 0 0 8px; }
+.audio-start-prompt button { margin-right: 6px; padding: 6px; border: 1px solid #a98c6c; border-radius: 4px; background: #39303a; color: inherit; cursor: pointer; font-size: 8px; }

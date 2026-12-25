@@ -59,6 +59,7 @@ function inventoryItem(type) {
   if (type?.startsWith('junk:')) { const item = junkCatalog.find(entry => entry.id === type.slice(5)); return item && { ...item, kind: 'junk', description: `Sell to the merchant for ${item.value} gold.` }; }
   return null;
 }
+const enemyColors = { goblin: '#69b44b', skeleton: '#a1cb86', spider: '#a160ba', golem: '#918b80', rockling: '#a0917b' };
 function createEnemies(area = 'field', playerLevel = 1) {
   const surfaceTypes = [
     { name: 'Goblin', type: 'goblin', color: '#69b44b', scale: .85 },
@@ -71,7 +72,7 @@ function createEnemies(area = 'field', playerLevel = 1) {
   return Array.from({ length: count }, (_, index) => {
     const type = types[Math.floor(Math.random() * types.length)];
     const x = 23 + index * (62 / (count - 1)) + (Math.random() - .5) * 8;
-    return { ...type, id: index, level: playerLevel + (area === 'cave' ? 2 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 2)), x, spawnX: x, direction: Math.random() < .5 ? -1 : 1, scale: type.scale * (.9 + Math.random() * .2) };
+    return { ...type, id: index, level: area === 'cave' ? playerLevel + 2 + Math.floor(Math.random() * 2) : 1, x, spawnX: x, direction: Math.random() < .5 ? -1 : 1, scale: type.scale * (.9 + Math.random() * .2) };
   });
 }
 function createChests(area = 'field') {
@@ -111,7 +112,7 @@ function newGame(level = 1, previousCards = null, gold = 10, backpack = [], crew
   const cards = previousCards ?? Array.from({ length: 3 }, (_, index) => ({ ...starterPool[Math.floor(Math.random() * starterPool.length)], id: `starter-${index}` }));
   const enemyStats = makeEnemyStats(level);
   const maxHealth = 100 + (level - 1) * 10;
-  return { level, xp: progress.xp || 0, metNpcs: progress.metNpcs || {}, reward: null, rewardStage: 0, gold, backpack, bagCapacity: progress.bagCapacity || 10, crew, eggs: progress.eggs || [], pets: progress.pets || [], activePet: progress.activePet ?? null, ownedGear: progress.ownedGear || [], equipment: progress.equipment || [], tutorial: progress.tutorial || {}, maxHealth, health: maxHealth, block: 0, energy: 3, power: level, ...enemyStats, healthRebalance: 1, burn: [], poison: [], cards, draw: shuffle(cards), discard: [], hand: [], phase: 'player', result: null, playerHit: 0, enemyHit: 0, playerDamage: 0, enemyDamage: 0 };
+  return { level, xp: progress.xp || 0, metNpcs: progress.metNpcs || {}, introducedNpcs: progress.introducedNpcs || { Merchant: true }, reward: null, rewardStage: 0, gold, backpack, bagCapacity: progress.bagCapacity || 10, crew, eggs: progress.eggs || [], pets: progress.pets || [], activePet: progress.activePet ?? null, ownedGear: progress.ownedGear || [], equipment: progress.equipment || [], tutorial: progress.tutorial || {}, maxHealth, health: maxHealth, block: 0, energy: 3, power: level, ...enemyStats, healthRebalance: 1, burn: [], poison: [], cards, draw: shuffle(cards), discard: [], hand: [], phase: 'player', result: null, playerHit: 0, enemyHit: 0, playerDamage: 0, enemyDamage: 0 };
 }
 const xpNeeded = level => 100 + (level - 1) * 25;
 function awardVictory(game) {
@@ -140,27 +141,28 @@ function migrateGame(game) {
   const equipment = (game.equipment || []).filter(id => id !== 'weapon' && id !== 'shield');
   const backpack = [...(game.backpack || [])];
   for (const id of game.ownedGear || []) if (gearCatalog.some(item => item.id === id) && !equipment.includes(id) && !backpack.includes(`gear:${id}`)) backpack.push(`gear:${id}`);
-  return { maxHealth: 100 + (game.level - 1) * 10, burn: [], poison: [], crew: [], eggs: [], pets: [], activePet: null, ownedGear: [], xp: 0, metNpcs: {}, reward: null, rewardStage: 0, ...game,  enemyMaxHealth: game.healthRebalance ? (game.enemyMaxHealth || 100) : Math.ceil((game.enemyMaxHealth || 100) / 2), enemyHealth: game.healthRebalance ? game.enemyHealth : Math.ceil(game.enemyHealth / 2), healthRebalance: 1, enemyMove: game.enemyMove || { ...enemyMoves[0], damage: game.enemyAttack || 10 }, cards: migrate(game.cards), hand: migrate(game.hand), draw: migrate(game.draw), discard: migrate(game.discard), equipment, backpack, tutorial: { ...game.tutorial, deckOpened: game.tutorial?.deckOpened || !!game.tutorial?.leftHouse }, bagCapacity: Math.max(game.bagCapacity || 10, backpack.length) };
+  return { maxHealth: 100 + (game.level - 1) * 10, burn: [], poison: [], crew: [], eggs: [], pets: [], activePet: null, ownedGear: [], xp: 0, metNpcs: {}, reward: null, rewardStage: 0, ...game,  enemyMaxHealth: game.healthRebalance ? (game.enemyMaxHealth || 100) : Math.ceil((game.enemyMaxHealth || 100) / 2), enemyHealth: game.healthRebalance ? game.enemyHealth : Math.ceil(game.enemyHealth / 2), healthRebalance: 1, enemyMove: game.enemyMove || { ...enemyMoves[0], damage: game.enemyAttack || 10 }, cards: migrate(game.cards), hand: migrate(game.hand), draw: migrate(game.draw), discard: migrate(game.discard), equipment, backpack, introducedNpcs: game.introducedNpcs || { Merchant: true, Upgrade: game.level >= 2, Blacksmith: game.level >= 3, Pets: game.level >= 4 }, tutorial: { ...game.tutorial, deckOpened: game.tutorial?.deckOpened || !!game.tutorial?.leftHouse }, bagCapacity: Math.max(game.bagCapacity || 10, backpack.length) };
 }
-function CardFace({ card, power = 0, blockBonus = 0, location }) {
+function CardFace({ card, power = 0, blockBonus = 0 }) {
   const info = cardInfo[card.role];
   const value = card.value + (['slash', 'pierce', 'punch', 'flurry'].includes(card.role) ? power : card.role === 'blk' ? blockBonus : 0);
   const detail = card.role === 'slash' || card.role === 'punch' ? `Deal ${value} damage` : card.role === 'pierce' ? `Deal ${value} damage, ignore block` : card.role === 'flurry' ? `Deal ${value} damage 3 times` : card.role === 'fireball' ? `Deal ${value} damage, burn ${value} for 3 turns` : card.role === 'soul' ? `Deal ${value} damage and heal` : card.role === 'blk' ? `Gain ${value} block` : card.role === 'str' ? `Gain ${value} power` : card.role === 'erg' ? `Gain ${value} energy` : 'Discard your hand and draw 5 cards';
-  return <><span className="card-cost">{info.cost}</span><span className="card-title">{info.name}</span><span className="card-art"><PixelGlyph symbol={info.icon} /></span><span className="card-description">{detail}</span>{location && <span className="card-location">{location}</span>}</>;
+  return <><span className="card-cost">{info.cost}</span><span className="card-title">{info.name}</span><span className="card-art"><PixelGlyph symbol={info.icon} /></span><span className="card-description">{detail}</span></>;
 }
-function HealthBar({ label, health, enemy = false, hit = 0, damage = 0, block = 0, maxHealth = 100 }) {
-  return <div className={`health ${enemy ? 'health-enemy' : 'health-player'}`}>
+function HealthBar({ label, health, enemy = false, dangerous = false, hit = 0, damage = 0, block = 0, maxHealth = 100 }) {
+  return <div className={`health ${enemy ? 'health-enemy' : 'health-player'} ${dangerous ? 'health-dangerous' : ''}`}>
     {block > 0 && <span className="shield-badge" key={block} aria-label={`${block} block`}>🛡 <strong>{block}</strong></span>}
-    <div className="health-heading"><span>{label}</span><strong>{health} <span>/ {maxHealth}</span></strong></div>
+    <div className="health-heading"><span>{label}</span></div>
     {hit > 0 && <span key={`damage-${hit}`} className="damage-number" aria-label={`${damage} health lost`}>−{damage}</span>}
     <div key={hit} className={`health-track ${hit ? 'health-hit' : ''}`} role="progressbar" aria-label={`${label} health`} aria-valuemin={0} aria-valuemax={maxHealth} aria-valuenow={health}>
-      <div className="health-fill" style={{ width: `${Math.max(0, Math.min(100, health / maxHealth * 100))}%` }} />
+      <div className="health-fill" style={{ width: `${Math.max(0, Math.min(100, health / maxHealth * 100))}%` }} /><span className="health-numbers" aria-hidden="true">{health} / {maxHealth}</span>
     </div>
   </div>;
 }
 const SAVE_KEY = 'grimdraw-save-v1';
 const AUTOSAVE_KEY = 'grimdraw-autosave-v1';
 const AUTO_OPTION_KEY = 'grimdraw-autosave-enabled';
+const slotKey = slot => `grimdraw-manual-slot-${slot}-v1`;
 function loadSave(key = SAVE_KEY) {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -168,10 +170,29 @@ function loadSave(key = SAVE_KEY) {
   } catch { /* A missing or invalid save starts a fresh run. */ }
   return null;
 }
+function readSlot(slot) {
+  const key = slotKey(slot);
+  try {
+    if (localStorage.getItem(key) !== null) return { key, save: loadSave(key) };
+    if (slot === 1 && localStorage.getItem(SAVE_KEY) !== null) return { key: SAVE_KEY, save: loadSave(SAVE_KEY) };
+  } catch { /* Storage may be unavailable. */ }
+  return { key, save: null };
+}
 function PixelIcon({ type }) {
   return type === 'deck' ? <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#29212c" d="M2 1h10v2h2v12H4v-2H2z"/><path fill="#a88b73" d="M3 2h8v10H3z"/><path fill="#f4e3be" d="M5 4h8v10H5z"/><path fill="#ab574e" d="M8 7h2v2H8z"/></svg> : <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#29212c" d="M5 1h6v2h2v2h1v10H2V5h1V3h2z"/><path fill="#b57b4b" d="M5 4h6v1h2v9H3V5h2z"/><path fill="#e2b774" d="M5 2h6v2H5zM5 8h6v4H5z"/><path fill="#6b4936" d="M7 8h2v2H7z"/></svg>;
 }
-function GuideDialogue({ message, inBattle }) {
+const dialogueHighlights = /(A\s*\/\s*D|10 gold|heal to full|good luck|\b(?:E|deck|cards?|merchant|campfire|slash|controls?|energy|block|enemy intent|battle|explore|attack|attacks|potions?|trade|equipment|eggs?|companion|upgrade|stronger|settings|save|load|autosave|slots?|chests?|pets?)\b)/gi;
+function HighlightedDialogue({ text, length = text.length }) {
+  let offset = 0;
+  return text.split(dialogueHighlights).map((part, index) => {
+    const start = offset;
+    offset += part.length;
+    const shown = part.slice(0, Math.max(0, length - start));
+    if (!shown) return null;
+    return index % 2 ? <mark className="dialogue-highlight" key={index}>{shown}</mark> : <React.Fragment key={index}>{shown}</React.Fragment>;
+  });
+}
+function GuideDialogue({ message, inBattle, aboveDialogue = false, onContinue }) {
   const [visible, setVisible] = useState(true);
   const [length, setLength] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? message.length : 0);
   useEffect(() => {
@@ -179,18 +200,23 @@ function GuideDialogue({ message, inBattle }) {
     const timer = setTimeout(() => setLength(current => Math.min(message.length, current + 1)), 24);
     return () => clearTimeout(timer);
   }, [length, message]);
-  if (!visible) return <button className={`guide-reopen ${inBattle ? 'guide-battle' : ''}`} onClick={() => setVisible(true)}>Guide</button>;
-  return <aside className={`guide-dialogue ${inBattle ? 'guide-battle' : ''}`} aria-label="Guide dialogue">
+  if (!visible) return <button className={`guide-reopen ${inBattle ? 'guide-battle' : ''} ${aboveDialogue ? 'guide-above-dialogue' : ''}`} onClick={() => setVisible(true)}>Tutorial</button>;
+  return <aside className={`guide-dialogue ${inBattle ? 'guide-battle' : ''} ${aboveDialogue ? 'guide-above-dialogue' : ''}`} aria-label="Guide dialogue">
     <div className="guide-heading"><strong>GUIDE</strong><button onClick={() => setVisible(false)} aria-label="Close guide">×</button></div>
-    <p aria-hidden="true">{message.slice(0, length)}{length < message.length && <span className="guide-caret">▌</span>}</p>
+    <p aria-hidden="true"><HighlightedDialogue text={message} length={length} />{length < message.length && <span className="guide-caret">▌</span>}</p>
     <span className="screen-reader-only" aria-live="polite">{message}</span>
-    <button className="guide-continue" onClick={() => length < message.length ? setLength(message.length) : setVisible(false)}>{length < message.length ? 'Show text' : 'Close'}</button>
+    <button className="guide-continue" onClick={() => length < message.length ? setLength(message.length) : onContinue ? onContinue() : setVisible(false)}>{length < message.length ? 'Show text' : onContinue ? 'Next' : 'Close'}</button>
   </aside>;
 }
+function MapPreview({ area }) {
+  if (area === 'base') return <svg viewBox="0 0 80 48" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" aria-hidden="true"><path fill="#8bbbc8" d="M0 0h80v48H0z"/><path fill="#789c83" d="M0 28L14 16l12 10 15-17 16 17 11-10 12 12v20H0z"/><path fill="#63513f" d="M0 36h80v12H0z"/><path fill="#b28e61" d="M25 36l9-16 9 16z"/><path fill="#4b3531" d="M32 36l3-9 3 9z"/><path fill="#f48538" d="M51 36l2-7 2 4 2-5 3 8z"/></svg>;
+  if (area === 'field') return <svg viewBox="0 0 80 48" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" aria-hidden="true"><path fill="#303347" d="M0 0h80v48H0z"/><path fill="#e2d1a6" d="M60 5h8v8h-8z"/><path fill="#242d38" d="M0 31l14-14 13 12 13-19 17 19 11-12 12 14v17H0z"/><path fill="#52473b" d="M0 37h80v11H0z"/><path fill="#456453" d="M18 37V24h5v13zm40 0V21h5v16z"/></svg>;
+  return <svg viewBox="0 0 80 48" preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" aria-hidden="true"><path fill="#403c3e" d="M0 0h80v48H0z"/><path fill="#28272b" d="M0 0h80v12L68 7l-8 12-9-13-9 9-8-10-12 14-9-13L0 14z"/><path fill="#5f5953" d="M0 37h80v11H0z"/><path fill="#918b80" d="M34 31v-9h4v-4h8v4h4v9h-3v6H37v-6z"/></svg>;
+}
 function App() {
-  const [viewScale, setViewScale] = useState(() => Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.85);
+  const [viewScale, setViewScale] = useState(() => Math.min(window.innerWidth / 960, window.innerHeight / 720) * 0.85);
   useEffect(() => {
-    const resize = () => setViewScale(Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.85);
+    const resize = () => setViewScale(Math.min(window.innerWidth / 960, window.innerHeight / 720) * 0.85);
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
@@ -199,15 +225,14 @@ function App() {
   const [game, setGame] = useState(() => saved?.game ? migrateGame(saved.game) : newGame());
   const [scene, setScene] = useState(() => saved?.scene === 'house' ? 'base' : saved?.scene || 'base');
   const [started, setStarted] = useState(false);
-  const [npcGreeting, setNpcGreeting] = useState(null);
-  const [npcStory, setNpcStory] = useState(false);
   const transitioning = false;
   function changeScene(next) {
     setWalking(false);
     movementKeys.current = { a: false, d: false };
     setScene(next);
   }
-  const [audioChoice, setAudioChoice] = useState(null);
+  const [audioChoice, setAudioChoice] = useState(false);
+  const [audioPrompt, setAudioPrompt] = useState(true);
   const menuAudio = useRef(null);
   const homeAudio = useRef(null);
   const fightAudio = useRef(null);
@@ -221,11 +246,10 @@ function App() {
     setAudioChoice(enabled);
   }
   useEffect(() => {
-    if (audioChoice === null) return;
     const tracks = { menu: menuAudio.current, home: homeAudio.current, fight: fightAudio.current };
     const entries = Object.entries(tracks).filter(([, audio]) => audio).map(([name, audio]) => {
       const target = audioChoice && name === activeTrack ? 0.16 : 0;
-      if (target && audio.paused) audio.play().catch(() => {});
+      if (target && audio.paused) { audio.volume = 0; audio.play().catch(() => {}); }
       return { audio, target, initial: audio.volume };
     });
     let frame, startedAt;
@@ -250,17 +274,20 @@ function App() {
   const [enemies, setEnemies] = useState(() => Array.isArray(saved?.world?.enemies) ? saved.world.enemies : createEnemies());
   const [chests, setChests] = useState(() => Array.isArray(saved?.world?.chests) ? saved.world.chests : createChests());
   const claimedChests = useRef(new Set((saved?.world?.chests || []).filter(chest => chest.opened).map(chest => chest.id)));
+  const [stock, setStock] = useState(() => {
+    const shop = saved?.world?.shop;
+    return Array.isArray(shop?.stock) && shop.refreshAt > Date.now() ? shop.stock.map(item => shopCards.find(card => card.role === item.role)).filter(Boolean) : shuffle(shopCards).slice(0, 4);
+  });
+  const [shopRefreshAt, setShopRefreshAt] = useState(() => saved?.world?.shop?.refreshAt > Date.now() && Array.isArray(saved?.world?.shop?.stock) ? saved.world.shop.refreshAt : Date.now() + 180000);
   const safeUntil = useRef(0);
   useEffect(() => {
     if (!autosave || !started || transitioning) return;
-    try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ version: 1, game, scene, position, world: { enemies, chests } })); } catch { /* Browser storage may be unavailable. */ }
-  }, [autosave, started, transitioning, game, scene, position, chests]);
+    try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ version: 1, game, scene, position, world: { enemies, chests, shop: { stock, refreshAt: shopRefreshAt } } })); } catch { /* Browser storage may be unavailable. */ }
+  }, [autosave, started, transitioning, game, scene, position, chests, stock, shopRefreshAt]);
   useEffect(() => { try { localStorage.setItem(AUTO_OPTION_KEY, String(autosave)); } catch { /* Browser storage may be unavailable. */ } }, [autosave]);
   useEffect(() => {
     if (['base', 'field', 'cave'].includes(scene)) setGame(current => ({ ...current, hand: [], discard: [], draw: [...current.cards] }));
   }, [scene]);
-  const [stock, setStock] = useState(() => shuffle(shopCards).slice(0, 4));
-  const [shopRefreshAt, setShopRefreshAt] = useState(() => Date.now() + 180000);
   const [shopNow, setShopNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setShopNow(Date.now()), 1000);
@@ -273,17 +300,33 @@ function App() {
   }, [shopNow, shopRefreshAt]);
   const visibleStock = game.tutorial.bought ? stock : [shopCards[0], ...stock.filter(item => item.role !== 'slash')].slice(0, 4);
   const secondsToRefresh = Math.max(0, Math.ceil((shopRefreshAt - shopNow) / 1000));
-  const [npcs, setNpcs] = useState(() => { const skins = shuffle(['#e8bc93', '#bc825f', '#8b5a42', '#d69d78']); return [
-    { name: 'Merchant', x: 29, center: 29, cls: 'merchant-npc', label: 'Shop' },
-    { name: 'Upgrade', x: 38, center: 38, cls: 'upgrade-npc', label: 'Upgrade' },
-    { name: 'Blacksmith', x: 47, center: 47, cls: 'blacksmith-npc', label: 'Shop' },
-    { name: 'Pets', x: 56, center: 56, cls: 'recruiter-npc', label: 'Eggs & pets' },
-  ].map((npc, index) => ({ ...npc, skin: skins[index] })); });
-  const availableNpcs = npcs.filter(npc => game.level >= ({ Merchant: 1, Upgrade: 2, Blacksmith: 3, Pets: 4 }[npc.name] || 1));
+  const [npcs, setNpcs] = useState([
+    { name: 'Merchant', x: 27, center: 27, cls: 'merchant-npc', label: 'Shop', skin: '#e3bd93' },
+    { name: 'Upgrade', x: 35, center: 35, cls: 'upgrade-npc', label: 'Upgrade', skin: '#e3bd93' },
+    { name: 'Blacksmith', x: 65, center: 65, cls: 'blacksmith-npc', label: 'Shop', skin: '#e3bd93' },
+    { name: 'Pets', x: 73, center: 73, cls: 'recruiter-npc', label: 'Eggs & pets', skin: '#e3bd93' },
+  ]);
+  const [npcArrival, setNpcArrival] = useState(null);
+  const eligibleNpcs = npcs.filter(npc => game.level >= ({ Merchant: 1, Upgrade: 2, Blacksmith: 3, Pets: 4 }[npc.name] || 1));
+  const availableNpcs = eligibleNpcs.filter(npc => game.introducedNpcs?.[npc.name] || npcArrival === npc.name);
   const [showDeck, setShowDeck] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
+  const [slotMode, setSlotMode] = useState(null);
+  const [slotConfirm, setSlotConfirm] = useState(null);
+  const [slotRevision, setSlotRevision] = useState(0);
   const [menu, setMenu] = useState(null);
+  const [areaWarning, setAreaWarning] = useState('');
+  useEffect(() => {
+    if (!areaWarning) return;
+    const timer = setTimeout(() => setAreaWarning(''), 3000);
+    return () => clearTimeout(timer);
+  }, [areaWarning]);
+  const [merchantTab, setMerchantTab] = useState('cards');
+  const [merchantPage, setMerchantPage] = useState(0);
+  useEffect(() => {
+    if (menu === 'Merchant') { setMerchantTab('cards'); setMerchantPage(0); }
+  }, [menu]);
   const [theme, setTheme] = useState(() => localStorage.getItem('grimdraw-theme') || 'dark');
   useEffect(() => { try { localStorage.setItem('grimdraw-theme', theme); } catch {} document.body.style.background = theme === 'light' ? '#e6dfd2' : '#101116'; }, [theme]);
   const [playingCard, setPlayingCard] = useState(null);
@@ -295,21 +338,32 @@ function App() {
     if (difference) setCoinChange({ difference, id: Date.now() });
   }, [game.gold]);
   function talkToNpc(name) {
-    if (game.metNpcs[name]) { setMenu(name); return; }
-    setNpcGreeting(name);
-    setNpcStory(false);
     setGame(previous => ({ ...previous, metNpcs: { ...previous.metNpcs, [name]: true } }));
-    setMenu('NpcGreeting');
+    setMenu(name);
   }
-  function enterArea(area) { setEnemies(createEnemies(area, game.level)); setChests(createChests(area)); claimedChests.current = new Set(); setPosition(area === 'cave' ? 89 : 5); safeUntil.current = Date.now() + 1500; changeScene(area); }
+  function healAtCampfire() {
+    setGame(previous => ({ ...previous, health: previous.maxHealth, tutorial: previous.tutorial.campfirePrompt ? { ...previous.tutorial, campfireIntroduced: true } : previous.tutorial }));
+  }
+  function enterArea(area) {
+    if (tutorialAreasLocked) { setAreaWarning('Complete the deck and merchant guide steps first.'); return false; }
+    setEnemies(createEnemies(area, game.level)); setChests(createChests(area)); claimedChests.current = new Set(); setPosition(area === 'cave' ? 89 : 5); safeUntil.current = Date.now() + 1500; changeScene(area);
+    return true;
+  }
+  function teleportTo(area) {
+    if (area === scene) { setMenu(null); return; }
+    if (area !== 'base' && tutorialAreasLocked) { setAreaWarning('Complete the deck and merchant guide steps first.'); return; }
+    setMenu(null);
+    if (area === 'base') { setPosition(12); safeUntil.current = Date.now() + 1500; changeScene('base'); }
+    else enterArea(area);
+  }
   function beginEncounter(enemy) {
     setWalking(false);
     const enemyLevel = enemy?.level || game.level;
-    setGame(previous => drawCards({ ...previous, ...makeEnemyStats(enemyLevel), hand: [], discard: [], draw: shuffle(previous.cards), enemyAppearance: enemy ? { id: enemy.id, color: enemy.color, scale: enemy.scale, type: enemy.type, name: enemy.name, level: enemyLevel, area: scene } : null }, 5));
+    setGame(previous => drawCards({ ...previous, tutorial: { ...previous.tutorial, battled: true }, ...makeEnemyStats(enemyLevel), hand: [], discard: [], draw: shuffle(previous.cards), enemyAppearance: enemy ? { id: enemy.id, color: enemy.color, scale: enemy.scale, type: enemy.type, name: enemy.name, level: enemyLevel, area: scene } : null }, 5));
     changeScene('encounter');
   }
   useEffect(() => {
-    if (!started || transitioning || !['base', 'field', 'cave'].includes(scene) || menu || showDeck || showSettings) return;
+    if (!started || transitioning || npcArrival || !['base', 'field', 'cave'].includes(scene) || menu || showDeck || showSettings) return;
     function move(event) {
       const key = event.key.toLowerCase();
       if (!['w', 'a', 's', 'd', 'e'].includes(key)) return;
@@ -324,6 +378,7 @@ function App() {
       if (key === 'e' && !event.repeat) {
         if (scene === 'base' && position >= 89) { enterArea('field'); }
         else if (scene === 'base' && position <= 5) { enterArea('cave'); }
+        else if (scene === 'base' && Math.abs(position - 53) <= 4) { healAtCampfire(); }
         else if (scene === 'base') { const npc = availableNpcs.reduce((best, item) => !best || Math.abs(position - item.x) < Math.abs(position - best.x) ? item : best, null); if (npc && Math.abs(position - npc.x) <= 4) talkToNpc(npc.name); }
         else if (scene === 'field' || scene === 'cave') { const chest = chests.find(item => !item.opened && Math.abs(position - item.x) <= 5 && enemiesGuarding(item, enemies) === 0); const enemy = enemies.find(item => Math.abs(position - item.x) <= 8); if (chest) openChest(chest); else if (enemy) beginEncounter(enemy); }
       }
@@ -331,9 +386,9 @@ function App() {
     const release = event => { const key = event.key.toLowerCase(); if (key === 's') setCrouching(false); if (key === 'a' || key === 'd') { movementKeys.current[key] = false; setWalking(movementKeys.current.a || movementKeys.current.d); } };
     window.addEventListener('keydown', move); window.addEventListener('keyup', release);
     return () => { window.removeEventListener('keydown', move); window.removeEventListener('keyup', release); };
-  }, [started, transitioning, scene, position, enemies, chests, npcs, menu, showDeck, showSettings, game.level]);
+  }, [started, transitioning, scene, position, enemies, chests, npcs, menu, showDeck, showSettings, game.level, npcArrival, game.tutorial.deckOpened, game.tutorial.merchant, game.tutorial.bought]);
   useEffect(() => {
-    if (!started || !['base', 'field', 'cave'].includes(scene) || menu || showDeck || showSettings) {
+    if (!started || npcArrival || !['base', 'field', 'cave'].includes(scene) || menu || showDeck || showSettings) {
       movementKeys.current = { a: false, d: false };
       setWalking(false);
       return;
@@ -350,19 +405,44 @@ function App() {
     const clearKeys = () => { movementKeys.current = { a: false, d: false }; setWalking(false); };
     window.addEventListener('blur', clearKeys);
     return () => { cancelAnimationFrame(frame); window.removeEventListener('blur', clearKeys); };
-  }, [started, scene, menu, showDeck, showSettings]);
+  }, [started, scene, menu, showDeck, showSettings, npcArrival]);
   useEffect(() => {
     if (scene === 'field' && started && position <= 5 && movementKeys.current.a) { setPosition(86); changeScene('base'); }
     else if (scene === 'cave' && started && position >= 89 && movementKeys.current.d) { setPosition(6); changeScene('base'); }
   }, [scene, started, position]);
   useEffect(() => {
-    if (!started || transitioning || scene !== 'base' || menu || showDeck || showSettings) return;
-    const timer = setInterval(() => setNpcs(current => current.map(npc => ({ ...npc, x: Math.max(npc.center - 2, Math.min(npc.center + 2, npc.x + (Math.random() - .5) * 1.6)) }))), 700);
-    return () => clearInterval(timer);
-  }, [started, transitioning, scene, menu, showDeck, showSettings]);
+    if (!started || transitioning || npcArrival || scene !== 'base' || menu || showDeck || showSettings) return;
+    let stopTimer;
+    const timer = setInterval(() => {
+      setNpcs(current => current.map(npc => {
+        const x = Math.max(npc.center - 2, Math.min(npc.center + 2, npc.x + (Math.random() - .5) * 1.6));
+        return { ...npc, x, moving: Math.abs(x - npc.x) > .001 };
+      }));
+      stopTimer = setTimeout(() => setNpcs(current => current.map(npc => npc.moving ? { ...npc, moving: false } : npc)), 300);
+    }, 1100);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(stopTimer);
+      setNpcs(current => current.some(npc => npc.moving) ? current.map(npc => ({ ...npc, moving: false })) : current);
+    };
+  }, [started, transitioning, scene, menu, showDeck, showSettings, npcArrival]);
+  useEffect(() => {
+    if (!started || scene !== 'base' || npcArrival || menu || showDeck || showSettings) return;
+    const newcomer = eligibleNpcs.find(npc => !game.introducedNpcs?.[npc.name]);
+    if (newcomer) setNpcArrival(newcomer.name);
+  }, [started, scene, npcArrival, menu, showDeck, showSettings, game.level, game.introducedNpcs]);
+  useEffect(() => {
+    if (!npcArrival || scene !== 'base' || showSettings) return;
+    const timer = setTimeout(() => {
+      setGame(previous => ({ ...previous, introducedNpcs: { ...previous.introducedNpcs, [npcArrival]: true }, metNpcs: { ...previous.metNpcs, [npcArrival]: true } }));
+      setNpcArrival(null);
+    }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 3000);
+    return () => clearTimeout(timer);
+  }, [npcArrival, scene, showSettings]);
   useEffect(() => {
     if (!started) return;
     const updates = {};
+    if (scene === 'base' && (game.tutorial.battled || game.tutorial.played || game.tutorial.won) && !game.tutorial.campfireIntroduced) updates.campfirePrompt = true;
     if (showDeck) updates.deckOpened = true;
     if (menu === 'Merchant') updates.merchant = true;
     if (scene === 'field' || scene === 'cave' || scene === 'encounter') updates.explored = true;
@@ -406,7 +486,7 @@ function App() {
       const dotDamage = Math.min(previous.enemyHealth, crewDamage + effects.reduce((sum, effect) => sum + effect.value, 0));
       const enemyHealth = previous.enemyHealth - dotDamage;
       const tick = list => list.map(effect => ({ ...effect, turns: effect.turns - 1 })).filter(effect => effect.turns > 0);
-      const afterEffects = { ...previous, enemyHealth, enemyDamage: dotDamage, enemyHit: previous.enemyHit + (dotDamage > 0 ? 1 : 0), burn: tick(previous.burn), poison: tick(previous.poison) };
+      const afterEffects = { ...previous, enemyHealth, enemyDamage: dotDamage > 0 ? dotDamage : previous.enemyDamage, enemyHit: previous.enemyHit + (dotDamage > 0 ? 1 : 0), burn: tick(previous.burn), poison: tick(previous.poison) };
       if (enemyHealth <= 0) return awardVictory(afterEffects);
       const availableBlock = previous.block + (pet?.block || 0);
       const totalAttack = previous.enemyMove.damage * previous.enemyMove.hits;
@@ -456,14 +536,17 @@ function App() {
       if (card.role === 'erg') next.energy += card.value;
       if (card.role === 'other') next = drawCards({ ...next, discard: [...next.discard, ...next.hand], hand: [] }, 5);
       if (next.enemyHealth <= 0) return awardVictory(next);
-      else if (!next.hand.some(item => cardCost(item) <= next.energy)) {
-        next.discard = [...next.discard, ...next.hand];
-        next.hand = [];
-        next.phase = 'enemy';
-      }
       return next;
     });
   }
+  useEffect(() => {
+    if (!started || scene !== 'battle' || playingCard || game.result || game.phase !== 'player' || menu || showDeck || showSettings || game.hand.some(card => cardCost(card) <= game.energy)) return;
+    const timer = setTimeout(() => setGame(previous => {
+      if (previous.result || previous.phase !== 'player' || previous.hand.some(card => cardCost(card) <= previous.energy)) return previous;
+      return { ...previous, discard: [...previous.discard, ...previous.hand], hand: [], phase: 'enemy' };
+    }), 500);
+    return () => clearTimeout(timer);
+  }, [started, scene, playingCard, game.result, game.phase, game.energy, game.hand, menu, showDeck, showSettings]);
   function upgradeCard(id) {
     setGame(previous => {
       const selected = previous.cards.find(card => card.id === id);
@@ -473,6 +556,8 @@ function App() {
     });
   }
   function buyCard(item) {
+    if (game.gold < item.price || !visibleStock.some(card => card.role === item.role)) return;
+    setStock(previous => previous.filter(card => card.role !== item.role));
     setGame(previous => {
       if (previous.gold < item.price) return previous;
       const card = { id: `${item.role}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, role: item.role, value: item.value };
@@ -515,14 +600,30 @@ function App() {
       return { ...previous, backpack, poison: [...previous.poison, { value: 3, turns: 3 }] };
     });
   }
-  function saveProgress() {
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, game, scene, position, world: { enemies, chests } }));
-      setSaveMessage('Progress saved in this browser.');
-    } catch { setSaveMessage('Could not save: browser storage is unavailable.'); }
+  function openSlots(mode) {
+    setSaveMessage('');
+    setSlotConfirm(null);
+    setSlotMode(mode);
   }
-  function restoreProgress() {
-    const savedGame = loadSave();
+  function saveProgress(slot) {
+    try {
+      localStorage.setItem(slotKey(slot), JSON.stringify({ version: 1, savedAt: Date.now(), game, scene, position, world: { enemies, chests, shop: { stock, refreshAt: shopRefreshAt } } }));
+      setSaveMessage(`Saved to slot ${slot}.`);
+      setSlotRevision(value => value + 1);
+      setSlotConfirm(null);
+      return true;
+    } catch { setSaveMessage('Could not save: browser storage is unavailable.'); return false; }
+  }
+  function deleteSlot(slot) {
+    try {
+      localStorage.removeItem(slotKey(slot));
+      if (slot === 1) localStorage.removeItem(SAVE_KEY);
+      setSlotRevision(value => value + 1);
+      setSlotConfirm(null);
+      setSaveMessage(`Slot ${slot} deleted.`);
+    } catch { setSaveMessage('Could not delete the save.'); }
+  }
+  function restoreProgress(savedGame) {
     if (!savedGame) { setSaveMessage('No manual save found in this browser.'); return false; }
     setPlayingCard(null);
     setGame(migrateGame(savedGame.game));
@@ -532,11 +633,19 @@ function App() {
     const restoredChests = Array.isArray(savedGame.world?.chests) ? savedGame.world.chests : createChests();
     setEnemies(restoredEnemies);
     setChests(restoredChests);
+    const restoredShop = savedGame.world?.shop;
+    if (Array.isArray(restoredShop?.stock) && restoredShop.refreshAt > Date.now()) {
+      setStock(restoredShop.stock.map(item => shopCards.find(card => card.role === item.role)).filter(Boolean));
+      setShopRefreshAt(restoredShop.refreshAt);
+    } else {
+      setStock(shuffle(shopCards).slice(0, 4));
+      setShopRefreshAt(Date.now() + 180000);
+    }
     claimedChests.current = new Set(restoredChests.filter(chest => chest.opened).map(chest => chest.id));
     setMenu(null);
     setShowDeck(false);
     safeUntil.current = Date.now() + 3000;
-    setSaveMessage('Manual save loaded.');
+    setSaveMessage('Save loaded.');
     return true;
   }
   function openChest(chest) {
@@ -554,48 +663,53 @@ function App() {
     changeScene(game.enemyAppearance?.area === 'cave' ? 'cave' : 'field');
   }
   function returnFromVictory() {
-    setGame(previous => newGame(previous.level, previous.cards, previous.gold, previous.backpack, previous.crew, previous));
+    setGame(previous => ({ ...newGame(previous.level, previous.cards, previous.gold, previous.backpack, previous.crew, previous), health: previous.health }));
     setPosition(12);
     safeUntil.current = Date.now() + 3000;
     changeScene('base');
   }
-  function fleeBattle() {
-    setPlayingCard(null);
-    setGame(previous => newGame(previous.level, previous.cards, previous.gold, previous.backpack, previous.crew, previous));
-    setPosition(12);
-    safeUntil.current = Date.now() + 3000;
-    changeScene('base');
-  }
+  const sellableItems = game.backpack.map((type, index) => ({ item: inventoryItem(type), index })).filter(entry => entry.item && entry.item.kind !== 'potion');
+  const itemPages = Math.max(1, Math.ceil(sellableItems.length / 6));
+  const cardPages = Math.max(1, Math.ceil(game.cards.length / 4));
+  const itemPage = Math.min(merchantPage, itemPages - 1);
+  const cardPage = Math.min(merchantPage, cardPages - 1);
+  const tutorialAreasLocked = !game.tutorial.deckOpened || !game.tutorial.merchant || !game.tutorial.bought;
   const actionsLocked = scene === 'battle' && !game.result && (game.phase !== 'player' || !!playingCard);
   const closestNpc = availableNpcs.reduce((best, npc) => !best || Math.abs(position - npc.x) < Math.abs(position - best.x) ? npc : best, null);
-  const nearby = scene === 'base' ? (position >= 89 ? 'Explore' : position <= 5 ? 'Cave' : closestNpc && Math.abs(position - closestNpc.x) <= 4 ? closestNpc.name : null) : null;
-  const tutorial = !game.tutorial.deckOpened ? 'Welcome to camp! Open your deck to see your cards.' : !game.tutorial.merchant ? 'Visit the merchant outside. Walk with A / D and press E.' : !game.tutorial.bought ? 'Buy the 10 gold Slash card from the merchant.' : !game.tutorial.explored ? 'Travel right and explore beyond the base.' : !game.tutorial.played ? 'Play a card in battle. Its cost is in the corner.' : !game.tutorial.won ? 'Win a battle. Block attacks and watch enemy intent.' : null;
+  const nearby = scene === 'base' ? (position >= 89 ? 'Explore' : position <= 5 ? 'Cave' : Math.abs(position - 53) <= 4 ? 'Campfire' : closestNpc && Math.abs(position - closestNpc.x) <= 4 ? closestNpc.name : null) : null;
+  const tutorial = scene === 'base' && game.tutorial.campfirePrompt && !game.tutorial.campfireIntroduced ? 'Rest at the campfire: walk up and press E to heal to full.' : !game.tutorial.deckOpened ? 'Welcome to camp! Open your deck to see your cards.' : !game.tutorial.merchant ? 'Visit the merchant outside. Walk with A / D and press E.' : !game.tutorial.bought ? 'Buy the 10 gold Slash card from the merchant.' : !game.tutorial.explored ? 'Travel right and explore beyond the base.' : !game.tutorial.played && scene !== 'battle' ? 'Walk up to an enemy to start a fight.' : !game.tutorial.played ? 'Play a card in battle. Its cost is in the corner.' : !game.tutorial.won ? 'Win a battle. Block attacks and watch enemy intent.' : game.result ? null : !game.tutorial.saveGuideSeen ? 'To save or load, open Settings with the gear, choose Save or Load, then select a slot. You can also turn on autosave there.' : !game.tutorial.overviewSeen ? 'Use the map to explore and fight enemies, level up and open chests. Trade cards and potions, equip gear, upgrade cards, hatch pets, and heal at camp. Good luck!' : null;
+  const tutorialContinue = game.tutorial.won && !game.result && !(scene === 'base' && game.tutorial.campfirePrompt && !game.tutorial.campfireIntroduced) && (!game.tutorial.saveGuideSeen || !game.tutorial.overviewSeen) ? () => setGame(previous => ({ ...previous, tutorial: { ...previous.tutorial, [previous.tutorial.saveGuideSeen ? 'overviewSeen' : 'saveGuideSeen']: true } })) : undefined;
+
   return <main className={`theme-${theme} ${!started ? 'main-menu-open' : ''}`} style={{ '--view-scale': viewScale }}>
     <audio ref={menuAudio} src="/audio/menu.mp3" loop preload="metadata" /><audio ref={homeAudio} src="/audio/home.mp3" loop preload="metadata" /><audio ref={fightAudio} src="/audio/fight.mp3" loop preload="metadata" />
-    {audioChoice === null && <div className="audio-consent"><section className="settings-modal" role="region" aria-labelledby="audio-title"><h2 id="audio-title">Play audio?</h2><p>Would you like music and sound to play? You can change this in Settings.</p><div className="audio-choices"><button className="theme-toggle" onClick={() => chooseAudio(true)}>Yes, play audio</button><button className="theme-toggle" onClick={() => chooseAudio(false)}>No, stay silent</button></div></section></div>}
+    <button className={`audio-icon-button ${started ? 'audio-in-game' : ''}`} onClick={() => { chooseAudio(!audioChoice); setAudioPrompt(false); }} aria-label={audioChoice ? 'Mute audio' : 'Enable audio'} aria-pressed={audioChoice}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor" />{audioChoice ? <path d="M15 8c2 2 2 6 0 8m2-11c4 4 4 10 0 14" fill="none" stroke="currentColor" strokeWidth="2" /> : <path d="M16 8l5 8m0-8l-5 8" fill="none" stroke="currentColor" strokeWidth="2" />}</svg></button>
+    {audioPrompt && <aside className="audio-start-prompt" aria-label="Audio preference"><p>Audio is off by default. Turn it on?</p><button onClick={() => setAudioPrompt(false)}>Keep off</button><button onClick={() => { chooseAudio(true); setAudioPrompt(false); }}>Turn on</button></aside>}
     {scene === 'battle' && <div className={`battle-landscape zone-${game.enemyAppearance?.area || 'field'}`} aria-hidden="true"><div className="base-sky"><div className="base-moon" /><div className="base-hills" /><div className="base-ground" /></div></div>}
     {scene === 'battle' && <><section className="Playerstats" aria-label="Player stats">
-      <div className="battle-portrait player-portrait" aria-hidden="true"><span className="portrait-head" /><span className="portrait-body" /></div><HealthBar label="Player" health={game.health} hit={game.playerHit} damage={game.playerDamage} block={game.block} maxHealth={game.maxHealth} /><div className="stats"><span>🔰 Block <strong>{game.block}</strong></span></div>
+      <div className="battle-portrait player-portrait" aria-hidden="true"><span className="portrait-head" /><span className="portrait-body" /></div><HealthBar label="Player" health={game.health} hit={game.playerHit} damage={game.playerDamage} block={game.block} maxHealth={game.maxHealth} />
     </section>
     <section className="Enemystats" aria-label="Enemy stats">
-      <div className="battle-portrait enemy-portrait" aria-hidden="true"><div className={`pixel-character enemy-character enemy-${game.enemyAppearance?.type || 'goblin'}`} style={{ '--enemy-color': game.enemyAppearance?.color }}><span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div></div><HealthBar label={`${game.enemyAppearance?.name || 'Enemy'} · Lv ${game.enemyAppearance?.level || game.level}`} health={game.enemyHealth} enemy hit={game.enemyHit} damage={game.enemyDamage} maxHealth={game.enemyMaxHealth || 100} /><div className="status-effects">{game.burn.length > 0 && <span>🔥 Burn: {game.burn.map(effect => `${effect.value} × ${effect.turns}`).join(', ')}</span>}{game.poison.length > 0 && <span>☠️ Poison: {game.poison.map(effect => `${effect.value} × ${effect.turns}`).join(', ')}</span>}</div>
+      <div className="battle-portrait enemy-portrait" aria-hidden="true"><div className={`pixel-character enemy-character enemy-${game.enemyAppearance?.type || 'goblin'}`} style={{ '--enemy-color': enemyColors[game.enemyAppearance?.type] || '#69b44b' }}><span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div></div><HealthBar label={`${game.enemyAppearance?.name || 'Enemy'} · Lv ${game.enemyAppearance?.level || game.level}`} health={game.enemyHealth} enemy dangerous={(game.enemyAppearance?.level || game.level) >= game.level + 2} hit={game.enemyHit} damage={game.enemyDamage} maxHealth={game.enemyMaxHealth || 100} /><div className="status-effects">{game.burn.length > 0 && <span>🔥 Burn: {game.burn.map(effect => `${effect.value} × ${effect.turns}`).join(', ')}</span>}{game.poison.length > 0 && <span>☠️ Poison: {game.poison.map(effect => `${effect.value} × ${effect.turns}`).join(', ')}</span>}</div>
     </section>
     </>}
 
 
     {started && ['base', 'field', 'cave'].includes(scene) && <div className="area-health" role="progressbar" aria-label="Player health" aria-valuemin={0} aria-valuemax={game.maxHealth} aria-valuenow={game.health}><div className="area-health-fill" style={{ width: `${Math.max(0, Math.min(100, game.health / game.maxHealth * 100))}%` }} /><span>♥ {game.health} / {game.maxHealth}</span></div>}
     {started && <div className="gold-hud" aria-label={`${game.gold} gold`}><span className="gold-coin" aria-hidden="true" /> {game.gold}</div>}
+    {started && ['base', 'field', 'cave'].includes(scene) && <button className="map-button" disabled={!!npcArrival} onClick={() => setMenu('Map')} aria-label="Open map" title="Open map"><svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#4d3e33" d="M1 3h4V2h6v1h4v11h-4v1H5v-1H1z"/><path fill="#dfcb98" d="M2 4h3v9H2zm4-1h4v10H6zm5 1h3v9h-3z"/><path fill="#967951" d="M5 3h1v10H5zm5 0h1v10h-1z"/><path fill="#b34b45" d="M8 5h1v1h1v2H9v1H8V8H7V6h1z"/></svg></button>}
     {started && <div className="game-notes" tabIndex={0} aria-label="Game notes"><span>Save your progress in Settings</span><span>Work in progress</span></div>}
-    {started && tutorial && !transitioning && <GuideDialogue key={tutorial} message={tutorial} inBattle={scene === 'battle'} />}
-    {!started && <section className="start-screen" aria-label="Main menu"><div className="start-content"><p>A CARD BATTLE ADVENTURE</p><h1>GRIMDRAW</h1><div className="start-buttons"><button onClick={() => { setStarted(true); changeScene(scene); }}>Start Game</button><button onClick={() => setShowSettings(true)}>Settings</button><button onClick={() => { if (restoreProgress()) setStarted(true); }}>Load Game</button><a className="start-link" href="https://github.com/Antoni101/PortfolioWebsite" target="_blank" rel="noopener noreferrer">About</a></div>{saveMessage && <p role="status">{saveMessage}</p>}</div></section>}
+    {started && tutorial && !transitioning && <GuideDialogue key={tutorial} message={tutorial} inBattle={scene === 'battle'} onContinue={tutorialContinue} />}
+    {!started && <section className="start-screen" aria-label="Main menu"><div className="start-content"><p>A CARD BATTLE ADVENTURE</p><h1>GRIMDRAW</h1><p className="start-credit">By Anthony Bekhet</p><div className="start-buttons"><button onClick={() => { chooseAudio(audioChoice); setStarted(true); changeScene(scene); }}>Start Game</button><button onClick={() => setShowSettings(true)}>Settings</button><button onClick={() => openSlots('load')}>Load Game</button><a className="start-link" href="https://github.com/Antoni101/PortfolioWebsite" target="_blank" rel="noopener noreferrer">About</a></div>{saveMessage && <p role="status">{saveMessage}</p>}</div></section>}
+    {areaWarning && <div className="area-warning" role="status">{areaWarning}</div>}
     {coinChange && <div className={`coin-feedback ${coinChange.difference > 0 ? 'gain' : 'spend'}`} key={coinChange.id} role="status"><span className="gold-coin" aria-hidden="true" /><strong>{coinChange.difference > 0 ? '+' : '−'}{Math.abs(coinChange.difference)}</strong><span>{coinChange.difference > 0 ? 'Gold gained' : 'Gold spent'}</span></div>}
-    {menu && <div key={menu} className={`modal-backdrop ${menu === 'Inventory' ? 'inventory-overlay' : ''}`} onClick={() => setMenu(null)}><section className={`deck-modal ${menu === 'Inventory' ? 'inventory-modal' : ''} ${menu === 'NpcGreeting' ? 'npc-dialogue-modal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="menu-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="menu-title">{menu === 'NpcGreeting' ? npcGreeting : menu}</h2><p>{menu === 'NpcGreeting' ? 'A new face at the base' : menu === 'Upgrade' ? `${game.gold} gold · 30 gold per upgrade` : menu === 'Merchant' ? `${game.gold} gold` : menu === 'Pets' ? `${game.gold} gold · ${game.pets.length} pets` : menu === 'Blacksmith' ? `${game.gold} gold` : menu === 'Inventory' ? 'Equip your purchased gear.' : 'Use items from your backpack.'}</p></div><button className="close-button" aria-label="Close" onClick={() => setMenu(null)}>×</button></div>{menu === 'NpcGreeting' ? <div className="npc-dialogue"><div className="npc-dialogue-icon">💬</div><p>{npcStory ? ({ Merchant: 'I trade cards and potions. My stock changes over time.', Upgrade: 'I can make the cards in your deck stronger.', Blacksmith: 'I forge equipment that improves your attacks and block.', Pets: 'I care for unusual eggs. Each one hatches a surprise companion.' })[npcGreeting] : ({ Merchant: 'Welcome, traveler! Looking to trade?', Upgrade: 'Hello there. Ready to improve your deck?', Blacksmith: 'Welcome to the forge. Need some gear?', Pets: 'Hello! Would you like to meet a new companion?' })[npcGreeting]}</p><div className="npc-dialogue-actions"><button onClick={() => setMenu(npcGreeting)}>{npcGreeting === 'Upgrade' ? 'Upgrade cards' : npcGreeting === 'Pets' ? 'See eggs' : 'Show me your wares'}</button><button onClick={() => setNpcStory(true)}>Who are you?</button><button onClick={() => setMenu(null)}>Goodbye</button></div></div> : menu === 'Upgrade' ? <><p className="deck-note">Increase a card’s base value by 25%, rounded up. Redraw has no numeric effect to upgrade.</p><div className="deck-list">{game.cards.map(card => <div className="upgrade-option" key={card.id}><div className={`card deck-card ${card.role}`}><CardFace card={card} power={game.power + gearBonus(game, 'attack')} blockBonus={gearBonus(game, 'block')} /></div><button disabled={card.role === 'other' || game.gold < 30 || !!playingCard || (game.phase !== 'player' && !game.result)} onClick={() => upgradeCard(card.id)}>{card.role === 'other' ? 'Not upgradable' : `Upgrade · 30 gold`}</button></div>)}</div></> : menu === 'Pets' ? <><p className="deck-note">Buy an egg and hatch it for one of the two pets shown. Choose one active pet to help each enemy turn.</p><div className="shop-grid">{eggCatalog.map(egg => <div className="shop-item" key={egg.id}><strong>{egg.icon} {egg.name}</strong><p>{egg.pets.map(pet => `${pet.icon} ${pet.name} (${pet.attack ? `${pet.attack} damage` : `${pet.block} block`})`).join(' or ')}</p><button disabled={game.gold < egg.price} onClick={() => setGame(previous => previous.gold < egg.price ? previous : { ...previous, gold: previous.gold - egg.price, eggs: [...previous.eggs, egg.id] })}>Buy · {egg.price} gold</button></div>)}</div><h3>Your eggs</h3>{game.eggs.length ? game.eggs.map((id, index) => <button className="pet-action" key={index} onClick={() => { const egg = eggCatalog.find(item => item.id === id); const pet = egg.pets[Math.floor(Math.random() * egg.pets.length)]; setGame(previous => ({ ...previous, eggs: previous.eggs.filter((_, i) => i !== index), pets: [...previous.pets, pet], activePet: previous.activePet ?? previous.pets.length })); }}>{eggCatalog.find(item => item.id === id)?.icon} Hatch {eggCatalog.find(item => item.id === id)?.name}</button>) : <p>No eggs yet.</p>}<h3>Your pets</h3>{game.pets.length ? game.pets.map((pet, index) => <button className="pet-action" key={index} onClick={() => setGame(previous => ({ ...previous, activePet: index }))}>{pet.icon} {pet.name} · {pet.attack ? `+${pet.attack} damage` : `+${pet.block} block`} {game.activePet === index ? '· Active' : '· Select'}</button>) : <p>No pets hatched yet.</p>}</> : menu === 'Blacksmith' ? <><p className="deck-note">Gear bonuses apply to every attack or block card you play.</p><div className="shop-grid">{gearCatalog.map(item => <div className="shop-item" key={item.id}><strong>{item.icon} {item.name}</strong><p>{item.slot} · {item.attack ? `+${item.attack} attack ` : ''}{item.block ? `+${item.block} block` : ''}</p><button disabled={game.gold < item.price || game.ownedGear.includes(item.id) || game.backpack.length >= game.bagCapacity} onClick={() => setGame(previous => previous.gold < item.price || previous.ownedGear.includes(item.id) || previous.backpack.length >= previous.bagCapacity ? previous : { ...previous, gold: previous.gold - item.price, ownedGear: [...previous.ownedGear, item.id], backpack: [...previous.backpack, `gear:${item.id}`] })}>{game.ownedGear.includes(item.id) ? 'Owned' : game.backpack.length >= game.bagCapacity ? 'Inventory full' : `Buy · ${item.price} gold`}</button></div>)}</div></> : menu === 'Inventory' ? <><div className="inventory-summary">Level {game.level} · Health {game.maxHealth} · Power {game.level}</div><div className="inventory-layout"><div><h3>Equipment</h3><div className="rpg-equipment"><div className="inventory-avatar" aria-hidden="true"><span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div>{gearCatalog.map(item => <button className={`equipment-slot slot-${item.id} ${game.equipment.includes(item.id) ? 'equipped' : ''}`} key={item.id} disabled={!game.ownedGear.includes(item.id) || scene === 'battle' || (game.equipment.includes(item.id) && game.backpack.length >= game.bagCapacity)} title={game.ownedGear.includes(item.id) ? `${item.name}: ${item.attack ? `+${item.attack} attack ` : ''}${item.block ? `+${item.block} block` : ''}` : `${item.slot}: empty`} onClick={() => toggleGear(item.id)}><span>{game.ownedGear.includes(item.id) ? item.icon : '＋'}</span><small>{item.slot}</small><em>{game.equipment.includes(item.id) ? 'Equipped' : game.ownedGear.includes(item.id) ? 'Equip' : 'Empty'}</em></button>)}</div>{scene === 'battle' && <p className="deck-note">Equipment can be changed outside battle.</p>}</div><div><h3>Items · {game.backpack.length}/{game.bagCapacity}</h3><div className="item-slots">{Array.from({ length: game.bagCapacity }, (_, index) => { const type = game.backpack[index]; const item = inventoryItem(type); return <div className="item-slot" key={index}>{item ? <div className="potion-item" tabIndex={0}><button className="item-use" disabled={item.kind === 'junk' || (item.kind === 'gear' ? scene === 'battle' : !!game.result || !!playingCard || (scene === 'battle' && game.phase !== 'player') || (type !== 'health' && scene !== 'battle') || (type === 'health' && game.health >= game.maxHealth))} onClick={() => item.kind === 'gear' ? toggleGear(item.id) : usePotion(index)} aria-label={`${item.kind === 'gear' ? 'Equip' : item.kind === 'junk' ? 'Junk' : 'Use'} ${item.name}`}>{item.kind === 'potion' ? <span className={`potion-bottle potion-${type}`} aria-hidden="true" /> : <span className="inventory-item-icon" aria-hidden="true">{item.icon}</span>}<small>{item.name}</small></button><span className="potion-tooltip" role="tooltip">{item.description}</span></div> : <span className="empty-slot" aria-label="Empty item slot" />}</div>; })}</div><button className="pet-action" disabled={game.gold < 40 || game.bagCapacity >= 30 || scene === 'battle'} onClick={() => setGame(previous => previous.gold < 40 || previous.bagCapacity >= 30 ? previous : { ...previous, gold: previous.gold - 40, bagCapacity: previous.bagCapacity + 5 })}>{game.bagCapacity >= 30 ? 'Maximum capacity' : 'Upgrade storage +5 slots · 40 gold'}</button></div></div></> : menu === 'Merchant' ? <><h3>Cards for sale</h3><p className="deck-note">New stock in {Math.floor(secondsToRefresh / 60)}:{String(secondsToRefresh % 60).padStart(2, '0')}</p><div className="deck-list shop-card-list">{visibleStock.map(item => <div className="upgrade-option shop-card-option" key={item.role}><div className={`card deck-card ${item.role}`}><CardFace card={item} /></div><button disabled={game.gold < item.price} onClick={() => buyCard(item)}>{`Buy · ${item.price} gold`}</button></div>)}</div><h3>Potions</h3><div className="potion-grid">{Object.entries(potions).map(([type, item]) => <div className="potion-item" key={type} tabIndex={0} aria-label={`${item.name}: ${item.description}`}><button className="potion-buy" disabled={game.gold < item.price || game.backpack.length >= game.bagCapacity} onClick={() => buyPotion(type)} aria-label={`Buy ${item.name} for ${item.price} gold`}><span className={`potion-bottle potion-${type}`} aria-hidden="true" /><strong>{item.name}</strong><span className="potion-price">{game.backpack.length >= game.bagCapacity ? 'Inventory full' : `${item.price} gold`}</span></button><span className="potion-tooltip" role="tooltip">{item.description}</span></div>)}</div><h3>Sell inventory items</h3><p className="deck-note">Unequipped gear sells for half its purchase price. Junk sells for its listed value.</p><div className="shop-grid">{game.backpack.map((type, index) => { const item = inventoryItem(type); return item && item.kind !== 'potion' ? <div className="shop-item" key={index}><strong>{item.icon} {item.name}</strong><p>{item.description}</p><button onClick={() => sellInventoryItem(index)}>Sell · {item.kind === 'gear' ? Math.floor(item.price / 2) : item.value} gold</button></div> : null; })}</div><h3>Sell cards · 15 gold each</h3><p className="deck-note">Keep at least one card in your deck.</p><div className="deck-list">{game.cards.map(card => <div className="upgrade-option" key={card.id}><div className={`card deck-card ${card.role}`}><CardFace card={card} power={game.power + gearBonus(game, 'attack')} blockBonus={gearBonus(game, 'block')} /></div><button disabled={game.cards.length <= 1} onClick={() => sellCard(card.id)}>Sell · 15 gold</button></div>)}</div></> : <><p className="deck-note">Health potions work anytime; energy and poison potions work during your turn in battle.</p>{game.backpack.length ? <div className="potion-grid">{game.backpack.map((type, index) => <div className="potion-item" key={index} tabIndex={0} aria-label={`${potions[type].name}: ${potions[type].description}`}><button className="potion-buy" disabled={!!game.result || !!playingCard || (scene === 'battle' && game.phase !== 'player') || (type !== 'health' && scene !== 'battle') || (type === 'health' && game.health >= game.maxHealth)} onClick={() => usePotion(index)} aria-label={`Use ${potions[type].name}`}><span className="potion-icon" aria-hidden="true">{potions[type].icon}</span><strong>{potions[type].name}</strong><span className="potion-price">Use</span></button><span className="potion-tooltip" role="tooltip">{potions[type].description}</span></div>)}</div> : <p>Your backpack is empty.</p>}</>}</section></div>}
-    <button className="settings-button" disabled={!started || actionsLocked || transitioning} onClick={() => setShowSettings(true)} aria-label="Open settings" title="Settings">⚙</button>
-    {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><h2 id="settings-title">Settings</h2><button className="close-button" aria-label="Close settings" onClick={() => setShowSettings(false)}>×</button></div><div className="setting-row"><div><strong>Appearance</strong><p>Choose your battle table.</p></div><button className="theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀ Light mode' : '☾ Dark mode'}</button></div><div className="setting-row"><div><strong>Autosave</strong><p>Automatically save and resume in this browser.</p></div><button className="theme-toggle" aria-pressed={autosave} onClick={() => setAutosave(value => !value)}>{autosave ? 'On' : 'Off'}</button></div><div className="setting-row"><div><strong>Manual save</strong><p>Save or load a separate slot on this browser.</p></div><div className="save-controls"><button className="theme-toggle" disabled={actionsLocked} onClick={saveProgress}>Save</button><button className="theme-toggle" disabled={actionsLocked} onClick={restoreProgress}>Load</button></div></div>{saveMessage && <p className="save-message" role="status">{saveMessage}</p>}<div className="setting-row"><div><strong>Audio</strong><p>Enable music in the menu, home base and battles.</p></div><button className="theme-toggle" aria-pressed={audioChoice === true} onClick={() => chooseAudio(audioChoice !== true)}>{audioChoice === true ? 'On' : 'Off'}</button></div></section></div>}
-    {showDeck && <div className="modal-backdrop" onClick={() => setShowDeck(false)}><section className="deck-modal" role="dialog" aria-modal="true" aria-labelledby="deck-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="deck-title">Your deck</h2><p>Card values and upgrades carry over between fights.</p></div><button className="close-button" aria-label="Close deck" onClick={() => setShowDeck(false)}>×</button></div><div className="deck-list">{game.cards.map(card => <div className={`card deck-card ${card.role}`} key={card.id}><CardFace card={card} power={game.power + gearBonus(game, 'attack')} blockBonus={gearBonus(game, 'block')} location={game.hand.some(item => item.id === card.id) ? 'In hand' : game.discard.some(item => item.id === card.id) ? 'Discard' : 'Draw pile'} /></div>)}</div><p className="deck-note">When the draw pile runs out, the discard pile is shuffled into it.</p></section></div>}
+    {menu && <div key={menu} className={`modal-backdrop ${menu === 'Inventory' ? 'inventory-overlay' : ''}`} onClick={() => setMenu(null)}><section className={`deck-modal ${menu === 'Inventory' ? 'inventory-modal' : ''} ${menu === 'Merchant' ? 'merchant-modal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="menu-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="menu-title">{menu}</h2><p>{menu === 'Upgrade' ? `${game.gold} gold · 30 gold per upgrade` : menu === 'Merchant' ? '' : menu === 'Pets' ? `${game.gold} gold · ${game.pets.length} pets` : menu === 'Blacksmith' ? `${game.gold} gold` : menu === 'Map' ? 'Choose a destination.' : menu === 'Inventory' ? 'Equip your purchased gear.' : 'Use items from your backpack.'}</p></div><button className="close-button" aria-label="Close" onClick={() => setMenu(null)}>×</button></div>{menu === 'Upgrade' ? <><p className="deck-note">Increase a card’s base value by 25%, rounded up. Redraw has no numeric effect to upgrade.</p><div className="deck-list">{game.cards.map(card => <div className="upgrade-option" key={card.id}><div className={`card deck-card ${card.role}`}><CardFace card={card} power={game.power + gearBonus(game, 'attack')} blockBonus={gearBonus(game, 'block')} /></div><button disabled={card.role === 'other' || game.gold < 30 || !!playingCard || (game.phase !== 'player' && !game.result)} onClick={() => upgradeCard(card.id)}>{card.role === 'other' ? 'Not upgradable' : `Upgrade · 30 gold`}</button></div>)}</div></> : menu === 'Pets' ? <><p className="deck-note">Buy an egg and hatch it for one of the two pets shown. Choose one active pet to help each enemy turn.</p><div className="shop-grid">{eggCatalog.map(egg => <div className="shop-item" key={egg.id}><strong>{egg.icon} {egg.name}</strong><p>{egg.pets.map(pet => `${pet.icon} ${pet.name} (${pet.attack ? `${pet.attack} damage` : `${pet.block} block`})`).join(' or ')}</p><button disabled={game.gold < egg.price} onClick={() => setGame(previous => previous.gold < egg.price ? previous : { ...previous, gold: previous.gold - egg.price, eggs: [...previous.eggs, egg.id] })}>Buy · {egg.price} gold</button></div>)}</div><h3>Your eggs</h3>{game.eggs.length ? game.eggs.map((id, index) => <button className="pet-action" key={index} onClick={() => { const egg = eggCatalog.find(item => item.id === id); const pet = egg.pets[Math.floor(Math.random() * egg.pets.length)]; setGame(previous => ({ ...previous, eggs: previous.eggs.filter((_, i) => i !== index), pets: [...previous.pets, pet], activePet: previous.activePet ?? previous.pets.length })); }}>{eggCatalog.find(item => item.id === id)?.icon} Hatch {eggCatalog.find(item => item.id === id)?.name}</button>) : <p>No eggs yet.</p>}<h3>Your pets</h3>{game.pets.length ? game.pets.map((pet, index) => <button className="pet-action" key={index} onClick={() => setGame(previous => ({ ...previous, activePet: index }))}>{pet.icon} {pet.name} · {pet.attack ? `+${pet.attack} damage` : `+${pet.block} block`} {game.activePet === index ? '· Active' : '· Select'}</button>) : <p>No pets hatched yet.</p>}</> : menu === 'Blacksmith' ? <><p className="deck-note">Gear bonuses apply to every attack or block card you play.</p><div className="shop-grid">{gearCatalog.map(item => <div className="shop-item" key={item.id}><strong>{item.icon} {item.name}</strong><p>{item.slot} · {item.attack ? `+${item.attack} attack ` : ''}{item.block ? `+${item.block} block` : ''}</p><button disabled={game.gold < item.price || game.ownedGear.includes(item.id) || game.backpack.length >= game.bagCapacity} onClick={() => setGame(previous => previous.gold < item.price || previous.ownedGear.includes(item.id) || previous.backpack.length >= previous.bagCapacity ? previous : { ...previous, gold: previous.gold - item.price, ownedGear: [...previous.ownedGear, item.id], backpack: [...previous.backpack, `gear:${item.id}`] })}>{game.ownedGear.includes(item.id) ? 'Owned' : game.backpack.length >= game.bagCapacity ? 'Inventory full' : `Buy · ${item.price} gold`}</button></div>)}</div></>  : menu === 'Map' ? <><p className="deck-note">Traveling to a different enemy area creates a new set of enemies and chests.</p><div className="map-destinations">{[{ id: 'base', icon: '⛺', name: 'Home Base', detail: 'Camp and merchants' }, { id: 'field', icon: '🌲', name: 'Enemy Area', detail: 'Wandering enemies and chests' }, { id: 'cave', icon: '🪨', name: 'Cave', detail: 'Stronger rock enemies' }].map(area => <button key={area.id} data-locked={area.id !== 'base' && area.id !== scene && tutorialAreasLocked} onClick={() => teleportTo(area.id)}><span className="map-preview"><MapPreview area={area.id} /></span><strong>{area.name}</strong><small>{scene === area.id ? 'Current location' : area.id !== 'base' && tutorialAreasLocked ? 'Complete the opening guide' : area.detail}</small></button>)}</div></> : menu === 'Inventory' ? <><div className="inventory-summary">Level {game.level} · Health {game.maxHealth} · Power {game.level}</div><div className="inventory-layout"><div><h3>Equipment</h3><div className="rpg-equipment"><div className="inventory-avatar" aria-hidden="true"><span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div>{gearCatalog.map(item => <button className={`equipment-slot slot-${item.id} ${game.equipment.includes(item.id) ? 'equipped' : ''}`} key={item.id} disabled={!game.ownedGear.includes(item.id) || scene === 'battle' || (game.equipment.includes(item.id) && game.backpack.length >= game.bagCapacity)} title={game.ownedGear.includes(item.id) ? `${item.name}: ${item.attack ? `+${item.attack} attack ` : ''}${item.block ? `+${item.block} block` : ''}` : `${item.slot}: empty`} onClick={() => toggleGear(item.id)}><span>{game.ownedGear.includes(item.id) ? item.icon : '＋'}</span><small>{item.slot}</small><em>{game.equipment.includes(item.id) ? 'Equipped' : game.ownedGear.includes(item.id) ? 'Equip' : 'Empty'}</em></button>)}</div>{scene === 'battle' && <p className="deck-note">Equipment can be changed outside battle.</p>}</div><div><h3>Items · {game.backpack.length}/{game.bagCapacity}</h3><div className="item-slots">{Array.from({ length: game.bagCapacity }, (_, index) => { const type = game.backpack[index]; const item = inventoryItem(type); return <div className="item-slot" key={index}>{item ? <div className="potion-item" tabIndex={0}><button className="item-use" disabled={item.kind === 'junk' || (item.kind === 'gear' ? scene === 'battle' : !!game.result || !!playingCard || (scene === 'battle' && game.phase !== 'player') || (type !== 'health' && scene !== 'battle') || (type === 'health' && game.health >= game.maxHealth))} onClick={() => item.kind === 'gear' ? toggleGear(item.id) : usePotion(index)} aria-label={`${item.kind === 'gear' ? 'Equip' : item.kind === 'junk' ? 'Junk' : 'Use'} ${item.name}`}>{item.kind === 'potion' ? <span className={`potion-bottle potion-${type}`} aria-hidden="true" /> : <span className="inventory-item-icon" aria-hidden="true">{item.icon}</span>}<small>{item.name}</small></button><span className="potion-tooltip" role="tooltip">{item.description}</span></div> : <span className="empty-slot" aria-label="Empty item slot" />}</div>; })}</div><button className="pet-action" disabled={game.gold < 40 || game.bagCapacity >= 30 || scene === 'battle'} onClick={() => setGame(previous => previous.gold < 40 || previous.bagCapacity >= 30 ? previous : { ...previous, gold: previous.gold - 40, bagCapacity: previous.bagCapacity + 5 })}>{game.bagCapacity >= 30 ? 'Maximum capacity' : 'Upgrade storage +5 slots · 40 gold'}</button></div></div></> : menu === 'Merchant' ? <><div className="merchant-tabs" role="tablist" aria-label="Merchant sections">{[{ id: 'cards', icon: '🃏', label: 'Cards' }, { id: 'potions', icon: '🧪', label: 'Potions' }, { id: 'sell-items', icon: '💎', label: 'Sell items' }, { id: 'sell-cards', icon: '📜', label: 'Sell cards' }].map(tab => <button key={tab.id} role="tab" aria-selected={merchantTab === tab.id} aria-controls={`merchant-panel-${tab.id}`} onClick={() => { setMerchantTab(tab.id); setMerchantPage(0); }}><PixelGlyph symbol={tab.icon} /><span>{tab.label}</span></button>)}</div><div className="merchant-content" role="tabpanel" id={`merchant-panel-${merchantTab}`}>{merchantTab === 'cards' ? <><h3>Cards for sale</h3><p className="deck-note">New stock in {Math.floor(secondsToRefresh / 60)}:{String(secondsToRefresh % 60).padStart(2, '0')}</p>{visibleStock.length ? <div className="deck-list shop-card-list">{visibleStock.map(item => <div className="upgrade-option shop-card-option" key={item.role}><div className={`card deck-card ${item.role}`}><CardFace card={item} /></div><button disabled={game.gold < item.price} onClick={() => buyCard(item)}>{`Buy · ${item.price} gold`}</button></div>)}</div> : <p>Sold out until the next restock.</p>}</> : merchantTab === 'potions' ? <><h3>Potions</h3><div className="potion-grid">{Object.entries(potions).map(([type, item]) => <div className="potion-item" key={type} tabIndex={0} aria-label={`${item.name}: ${item.description}`}><button className="potion-buy" disabled={game.gold < item.price || game.backpack.length >= game.bagCapacity} onClick={() => buyPotion(type)} aria-label={`Buy ${item.name} for ${item.price} gold`}><span className={`potion-bottle potion-${type}`} aria-hidden="true" /><strong>{item.name}</strong><span className="potion-price">{game.backpack.length >= game.bagCapacity ? 'Inventory full' : `${item.price} gold`}</span></button><span className="potion-tooltip" role="tooltip">{item.description}</span></div>)}</div></> : merchantTab === 'sell-items' ? <><h3>Sell inventory items</h3><p className="deck-note">Unequipped gear sells for half its purchase price. Junk sells for its listed value.</p>{sellableItems.length ? <><div className="shop-grid merchant-item-grid">{sellableItems.slice(itemPage * 6, itemPage * 6 + 6).map(({ item, index }) => <div className="shop-item" key={index}><strong>{item.icon} {item.name}</strong><p>{item.description}</p><button onClick={() => sellInventoryItem(index)}>Sell · {item.kind === 'gear' ? Math.floor(item.price / 2) : item.value} gold</button></div>)}</div>{itemPages > 1 && <div className="merchant-pagination"><button disabled={itemPage === 0} onClick={() => setMerchantPage(itemPage - 1)}>← Previous</button><span>{itemPage + 1} / {itemPages}</span><button disabled={itemPage >= itemPages - 1} onClick={() => setMerchantPage(itemPage + 1)}>Next →</button></div>}</> : <p>No unequipped gear or junk to sell.</p>}</> : <><h3>Sell cards</h3><p className="deck-note">15 gold per card. Keep at least one card in your deck.</p><div className="deck-list shop-card-list">{game.cards.slice(cardPage * 4, cardPage * 4 + 4).map(card => <div className="upgrade-option shop-card-option" key={card.id}><div className={`card deck-card ${card.role}`}><CardFace card={card} power={game.power + gearBonus(game, 'attack')} blockBonus={gearBonus(game, 'block')} /></div><button disabled={game.cards.length <= 1} onClick={() => sellCard(card.id)}>Sell · 15 gold</button></div>)}</div>{cardPages > 1 && <div className="merchant-pagination"><button disabled={cardPage === 0} onClick={() => setMerchantPage(cardPage - 1)}>← Previous</button><span>{cardPage + 1} / {cardPages}</span><button disabled={cardPage >= cardPages - 1} onClick={() => setMerchantPage(cardPage + 1)}>Next →</button></div>}</>}</div></> : <><p className="deck-note">Health potions work anytime; energy and poison potions work during your turn in battle.</p>{game.backpack.length ? <div className="potion-grid">{game.backpack.map((type, index) => <div className="potion-item" key={index} tabIndex={0} aria-label={`${potions[type].name}: ${potions[type].description}`}><button className="potion-buy" disabled={!!game.result || !!playingCard || (scene === 'battle' && game.phase !== 'player') || (type !== 'health' && scene !== 'battle') || (type === 'health' && game.health >= game.maxHealth)} onClick={() => usePotion(index)} aria-label={`Use ${potions[type].name}`}><span className="potion-icon" aria-hidden="true">{potions[type].icon}</span><strong>{potions[type].name}</strong><span className="potion-price">Use</span></button><span className="potion-tooltip" role="tooltip">{potions[type].description}</span></div>)}</div> : <p>Your backpack is empty.</p>}</>}</section></div>}
+    <button className="settings-button" disabled={!started || actionsLocked || transitioning || !!npcArrival} onClick={() => setShowSettings(true)} aria-label="Open settings" title="Settings">⚙</button>
+    {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><h2 id="settings-title">Settings</h2><button className="close-button" aria-label="Close settings" onClick={() => setShowSettings(false)}>×</button></div><div className="setting-row"><div><strong>Appearance</strong><p>Choose your battle table.</p></div><button className="theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀ Light mode' : '☾ Dark mode'}</button></div><div className="setting-row"><div><strong>Autosave</strong><p>Automatically save and resume in this browser.</p></div><button className="theme-toggle" aria-pressed={autosave} onClick={() => setAutosave(value => !value)}>{autosave ? 'On' : 'Off'}</button></div><div className="setting-row"><div><strong>Manual save</strong><p>Save, load, or delete manual slots on this browser.</p></div><div className="save-controls"><button className="theme-toggle" disabled={actionsLocked || !started} onClick={() => openSlots('save')}>Save</button><button className="theme-toggle" disabled={actionsLocked} onClick={() => openSlots('load')}>Load</button></div></div>{saveMessage && <p className="save-message" role="status">{saveMessage}</p>}<div className="setting-row"><div><strong>Audio</strong><p>Enable music in the menu, home base and battles.</p></div><button className="theme-toggle" aria-pressed={audioChoice === true} onClick={() => { chooseAudio(audioChoice !== true); setAudioPrompt(false); }}>{audioChoice === true ? 'On' : 'Off'}</button></div></section></div>}
+    {slotMode && <div className="modal-backdrop save-slots-backdrop" onClick={() => { setSlotMode(null); setSlotConfirm(null); }}><section className="settings-modal save-slots-modal" role="dialog" aria-modal="true" aria-labelledby="slots-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="slots-title">{slotMode === 'save' ? 'Save Game' : 'Load Game'}</h2><p>Choose a slot. Saves stay in this browser; autosave is separate.</p></div><button className="close-button" aria-label="Close save slots" onClick={() => { setSlotMode(null); setSlotConfirm(null); }}>×</button></div><div className="save-slot-list" key={slotRevision}>{[1, 2, 3].map(slot => { const { save, key } = readSlot(slot); const date = Number.isFinite(save?.savedAt) ? new Date(save.savedAt).toLocaleString() : null; return <div className="save-slot" key={slot}><div className="slot-details"><strong>Slot {slot}</strong><span>{save ? `Level ${save.game.level} · ${save.game.gold} gold · ${save.scene === 'house' ? 'base' : save.scene}` : 'Empty'}</span>{save && <small>{date || (key === SAVE_KEY ? 'Previous manual save' : 'Saved game')}</small>}</div><div className="slot-actions"><button className="theme-toggle" disabled={slotMode === 'load' && !save} onClick={() => { setSaveMessage(''); if (slotMode === 'save') { if (save) setSlotConfirm({ slot, action: 'overwrite' }); else if (saveProgress(slot)) setSlotMode(null); } else if (restoreProgress(save)) { setSlotMode(null); setShowSettings(false); if (!started) chooseAudio(audioChoice); setStarted(true); } }}>{slotMode === 'save' ? 'Save' : 'Load'}</button>{save && <button className="slot-delete" onClick={() => { setSaveMessage(''); setSlotConfirm({ slot, action: 'delete' }); }}>Delete</button>}</div>{slotConfirm?.slot === slot && <div className="slot-confirm" role="alert"><span>{slotConfirm.action === 'delete' ? 'Delete this save?' : 'Replace this save?'}</span><button onClick={() => { if (slotConfirm.action === 'delete') deleteSlot(slot); else if (saveProgress(slot)) setSlotMode(null); }}>Confirm</button><button onClick={() => setSlotConfirm(null)}>Cancel</button></div>}</div>; })}</div>{saveMessage && <p className="save-message" role="status">{saveMessage}</p>}</section></div>}
+    {showDeck && <div className="modal-backdrop" onClick={() => setShowDeck(false)}><section className="deck-modal" role="dialog" aria-modal="true" aria-labelledby="deck-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="deck-title">Your deck</h2></div><button className="close-button" aria-label="Close deck" onClick={() => setShowDeck(false)}>×</button></div><div className="deck-list">{game.cards.map(card => <div className={`card deck-card ${card.role}`} key={card.id}><CardFace card={card} power={game.power + gearBonus(game, 'attack')} blockBonus={gearBonus(game, 'block')} /></div>)}</div></section></div>}
     {scene === 'encounter' && <div className="encounter-transition" role="status"><span>⚔</span><strong>ENCOUNTER!</strong></div>}
-    {started && ['base', 'field', 'cave', 'encounter'].includes(scene) && <section className={`base-scene zone-${scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene}`} aria-label={scene === 'base' ? 'Home base' : scene === 'cave' || (scene === 'encounter' && game.enemyAppearance?.area === 'cave') ? 'Cave' : 'Enemy area'}><div className="base-sky"><div className="base-moon" style={{ transform: `translateX(${(position - 50) * -1}px)` }} /><div className="base-hills" style={{ transform: `translateX(${(position - 50) * -2}px)` }} /><div key={scene} className="base-title"><strong>{scene === 'base' ? 'HOME BASE' : scene === 'cave' || (scene === 'encounter' && game.enemyAppearance?.area === 'cave') ? 'THE CAVE' : 'ENEMY AREA'}</strong></div>{scene === 'base' && nearby === 'Explore' && <button className="explore-prompt" onClick={() => enterArea('field')}>E · Explore</button>}{scene === 'base' && nearby === 'Cave' && <button className="cave-prompt" onClick={() => enterArea('cave')}>E · Enter cave</button>}{scene === 'base' && <><div className="camp-tent" aria-label="Tent"><span /></div><div className="campfire" aria-label="Campfire"><span className="flame" /><span className="fire-logs" /></div></>}<div className={`pixel-character player-character ${jumping ? 'jumping' : ''} ${crouching ? 'crouching' : ''} ${walking ? 'walking' : ''} facing-${facing}`} style={{ left: `${position}%` }} onAnimationEnd={event => { if (event.target === event.currentTarget) setJumping(false); }} aria-label="Player"><span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div>{scene === 'base' && <>{availableNpcs.map(({ name, x, cls, label, skin }) => <div className={`pixel-character npc-character ${cls}`} style={{ left: `${x}%`, '--npc-skin': skin }} key={name} aria-label={name}>{nearby === name && <span className="npc-label">{name.toUpperCase()}</span>}{nearby === name && <button className="npc-prompt" onClick={() => talkToNpc(name)}>E · {label}</button>}<span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div>)}</>}{(scene === 'field' || scene === 'cave') && chests.map(chest => { const guards = enemiesGuarding(chest, enemies); const near = Math.abs(position - chest.x) <= 5; return <div className={`treasure-chest ${chest.opened ? 'chest-open' : ''}`} style={{ left: `${chest.x}%` }} key={chest.id} aria-label={chest.opened ? 'Opened chest' : 'Treasure chest'}><span className="chest-lid" /><span className="chest-body" /><span className="chest-lock" />{near && !chest.opened && (guards ? <span className="chest-status">Defeat {guards} {guards === 1 ? 'enemy' : 'enemies'} ahead</span> : <button className="chest-prompt" onClick={() => openChest(chest)}>E · Open chest</button>)}</div>; })}{(scene === 'field' || scene === 'cave' || scene === 'encounter') && enemies.map(enemy => <div className={`pixel-character enemy-character enemy-${enemy.type}`} style={{ left: `${enemy.x}%`, scale: enemy.scale, '--enemy-color': enemy.color }} key={enemy.id} aria-label={enemy.name}><span className="enemy-label">{enemy.name} · Lv {enemy.level || game.level}</span>{(scene === 'field' || scene === 'cave') && Math.abs(position - enemy.x) <= 8 && <button className="npc-prompt" onClick={() => beginEncounter(enemy)}>E · Fight</button>}<span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div>)}<div className="base-ground" /></div><div className="base-actions"><button className="inventory-control" onClick={() => setShowDeck(true)}><span className="control-label">Deck</span><span className="control-icon"><PixelIcon type="deck" /></span></button><button className="inventory-control" onClick={() => setMenu('Inventory')}><span className="control-label">Inventory</span><span className="control-icon"><PixelIcon type="inventory" /></span></button></div></section>}
-    {scene === 'battle' && <>{!game.result && <button className="flee-button" disabled={actionsLocked} onClick={fleeBattle} title="Flee to base" aria-label="Flee to base">↩</button>}<button className="inventory-control battle-deck-button" disabled={actionsLocked} onClick={() => setShowDeck(true)}><span className="control-label">Deck</span><span className="control-icon"><PixelIcon type="deck" /></span></button><button className="inventory-control battle-backpack-button" disabled={actionsLocked} onClick={() => setMenu('Inventory')}><span className="control-label">Inventory</span><span className="control-icon"><PixelIcon type="inventory" /></span></button>
+    {started && ['base', 'field', 'cave', 'encounter'].includes(scene) && <section className={`base-scene zone-${scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene}`} aria-label={scene === 'base' ? 'Home base' : scene === 'cave' || (scene === 'encounter' && game.enemyAppearance?.area === 'cave') ? 'Cave' : 'Enemy area'}><div className="base-sky"><div className="base-moon" style={{ transform: `translateX(${(position - 50) * -1}px)` }} /><div className="base-hills" style={{ transform: `translateX(${(position - 50) * -2}px)` }} /><div key={scene} className="base-title"><strong>{scene === 'base' ? 'HOME BASE' : scene === 'cave' || (scene === 'encounter' && game.enemyAppearance?.area === 'cave') ? 'THE CAVE' : 'ENEMY AREA'}</strong></div>{scene === 'base' && nearby === 'Explore' && <button className="explore-prompt" onClick={() => enterArea('field')}>{tutorialAreasLocked ? 'E · Explore (locked)' : 'E · Explore'}</button>}{scene === 'base' && nearby === 'Cave' && <button className="cave-prompt" onClick={() => enterArea('cave')}>{tutorialAreasLocked ? 'E · Cave (locked)' : 'E · Enter cave'}</button>}{scene === 'base' && <><div className="camp-tent" aria-label="Tent"><span /></div><div className="campfire" aria-label="Campfire"><span className="flame" /><span className="fire-logs" />{nearby === 'Campfire' && <button className="campfire-prompt" onClick={healAtCampfire}>E · Heal to full</button>}</div></>}<div className={`pixel-character player-character ${jumping ? 'jumping' : ''} ${crouching ? 'crouching' : ''} ${walking ? 'walking' : ''} facing-${facing}`} style={{ left: `${position}%` }} onAnimationEnd={event => { if (event.target === event.currentTarget) setJumping(false); }} aria-label="Player"><span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div>{scene === 'base' && <>{availableNpcs.map(({ name, x, cls, label, skin, moving }) => <div className={`pixel-character npc-character ${cls} ${npcArrival === name ? 'npc-arriving' : ''} ${moving || npcArrival === name ? 'npc-moving' : ''}`} style={{ left: `${x}%`, '--npc-skin': skin, '--arrival-offset': `${(96 - x) * 9.6}px` }} key={name} aria-label={name}>{nearby === name && !npcArrival && <span className="npc-label">{name.toUpperCase()}</span>}{nearby === name && !npcArrival && <button className="npc-prompt" onClick={() => talkToNpc(name)}>E · {label}</button>}<span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div>)}</>}{(scene === 'field' || scene === 'cave') && chests.map(chest => { const guards = enemiesGuarding(chest, enemies); const near = Math.abs(position - chest.x) <= 5; return <div className={`treasure-chest ${chest.opened ? 'chest-open' : ''}`} style={{ left: `${chest.x}%` }} key={chest.id} aria-label={chest.opened ? 'Opened chest' : 'Treasure chest'}><span className="chest-lid" /><span className="chest-body" /><span className="chest-lock" />{near && !chest.opened && (guards ? <span className="chest-status">Defeat {guards} {guards === 1 ? 'enemy' : 'enemies'} ahead</span> : <button className="chest-prompt" onClick={() => openChest(chest)}>E · Open chest</button>)}</div>; })}{(scene === 'field' || scene === 'cave' || scene === 'encounter') && enemies.map(enemy => <div className={`pixel-character enemy-character enemy-${enemy.type}`} style={{ left: `${enemy.x}%`, scale: enemy.scale, '--enemy-color': enemyColors[enemy.type] || '#69b44b' }} key={enemy.id} aria-label={enemy.name}><span className={`enemy-label ${(enemy.level || game.level) >= game.level + 2 ? 'enemy-dangerous' : ''}`}>{enemy.name} · Lv {enemy.level || game.level}</span>{(scene === 'field' || scene === 'cave') && Math.abs(position - enemy.x) <= 8 && <button className="npc-prompt" onClick={() => beginEncounter(enemy)}>E · Fight</button>}<span className="pixel-head" /><span className="pixel-body" /><span className="pixel-legs" /></div>)}<div className="base-ground" /></div><div className="base-actions"><button className="inventory-control" onClick={() => setShowDeck(true)}><span className="control-label">Deck</span><span className="control-icon"><PixelIcon type="deck" /></span></button><button className="inventory-control" onClick={() => setMenu('Inventory')}><span className="control-label">Inventory</span><span className="control-icon"><PixelIcon type="inventory" /></span></button></div></section>}
+    {scene === 'battle' && <><button className="inventory-control battle-deck-button" disabled={actionsLocked} onClick={() => setShowDeck(true)}><span className="control-label">Deck</span><span className="control-icon"><PixelIcon type="deck" /></span></button><button className="inventory-control battle-backpack-button" disabled={actionsLocked} onClick={() => setMenu('Inventory')}><span className="control-label">Inventory</span><span className="control-icon"><PixelIcon type="inventory" /></span></button>
     {!game.result && <div className="battle-energy" aria-label={`Energy ${game.energy}`}><span aria-hidden="true">⚡</span> {game.energy}</div>}
     {game.phase === 'player' && !game.result && <div className="enemy-intent" aria-label={`Enemy intends ${game.enemyMove.name}: ${game.enemyMove.damage} damage ${game.enemyMove.hits} times`}><span>Next attack</span><div className="card enemy-attack-card intent-card"><EnemyCard move={game.enemyMove} /></div></div>}
     {game.phase === 'enemy' && !game.result && <div className="enemy-card-animation" role="status" aria-label={`Enemy uses ${game.enemyMove.name}`}><div className="card enemy-attack-card enemy-action-card"><EnemyCard move={game.enemyMove} /></div></div>}
