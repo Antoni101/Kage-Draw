@@ -277,3 +277,8 @@ main { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; mi
 .potion-price { color: #e8c781; font-size: 12px; }
 .potion-tooltip { position: absolute; z-index: 4; bottom: calc(100% - 4px); left: 50%; width: 180px; padding: 9px; border-radius: 6px; background: #17151b; color: #f7ead5; font-size: 12px; line-height: 1.35; box-shadow: 0 4px 12px #0009; opacity: 0; visibility: hidden; transform: translate(-50%, 4px); transition: opacity .15s, transform .15s; pointer-events: none; }
 .potion-item:hover .potion-tooltip, .potion-item:focus .potion-tooltip, .potion-item:focus-within .potion-tooltip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.inventory-control:has(.control-label) { flex-direction: column; gap: 2px; }
+.inventory-control .control-label { font-size: 10px; font-weight: 600; }
+.inventory-control .control-icon { font-size: 28px; }
+.blacksmith-npc .pixel-body { background: #6e7283; border-color: #3b3e49; }
+.pet-action { margin: 4px; padding: 9px; border: 1px solid #a98c6c; border-radius: 6px; background: #514135; color: #fff1d8; cursor: pointer; }
