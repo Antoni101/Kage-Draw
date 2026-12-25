@@ -145,3 +145,48 @@ main { min-height: 100dvh; }
 .theme-light .stats span { background: #fff9; border-color: #bcae9d; }
 .theme-light .stats strong { color: #332820; }
 @media (prefers-reduced-motion: reduce) { .damage-number { animation: none; opacity: 0; } }
+@keyframes enemy-card { 0% { opacity: 0; transform: translate(120vw, -50%) scale(.7) rotate(15deg); } 25%, 65% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); } 85% { opacity: 1; transform: translate(-95%, -20%) scale(1.1) rotate(-16deg); } 100% { opacity: 0; transform: translate(-110%, 10%) scale(.8) rotate(-24deg); } }
+.base-scene { position: absolute; inset: 0; overflow: hidden; }
+.base-sky { position: absolute; inset: 0 0 72px; overflow: hidden; background: linear-gradient(#151b2b 0%, #424052 75%, #8b6f70 100%); }
+.theme-light .base-sky { background: linear-gradient(#a9c6d2, #e6ccb3 90%); }
+.base-moon { position: absolute; top: 16%; right: 18%; width: 80px; height: 80px; border-radius: 50%; background: #f6dfb5; box-shadow: 0 0 45px #ffe7b25c; }
+.base-hills { position: absolute; left: -10%; right: -10%; bottom: 12%; height: 35%; background: #292f3b; clip-path: polygon(0 100%, 0 60%, 18% 20%, 32% 65%, 49% 0, 66% 65%, 80% 25%, 100% 70%, 100% 100%); }
+.base-title { position: absolute; top: 22%; width: 100%; text-align: center; color: #fff1da; text-shadow: 0 2px 8px #0009; }
+.base-title strong, .base-title span { display: block; }
+.base-title strong { font: bold 24px Georgia, serif; letter-spacing: .2em; }
+.base-title span { margin-top: 10px; font-size: 13px; }
+.base-ground { position: absolute; bottom: 0; width: 100%; height: 18%; border-top: 12px solid #647c58; background: repeating-linear-gradient(90deg, #483e37 0 48px, #51463d 48px 96px); }
+.base-building { position: absolute; bottom: 18%; left: 12%; width: 145px; height: 135px; border: 7px solid #3d302d; background: repeating-linear-gradient(0deg, #896854 0 17px, #765643 17px 20px); text-align: center; color: #f5dfb8; font-size: 11px; letter-spacing: .15em; padding-top: 12px; }
+.base-building:before { content: ''; position: absolute; bottom: 100%; left: -22px; border-left: 88px solid transparent; border-right: 88px solid transparent; border-bottom: 55px solid #4b3437; }
+.base-door { position: absolute; bottom: 0; left: 48px; width: 42px; height: 63px; background: #37292b; border: 4px solid #af8d62; }
+.pixel-character { position: absolute; bottom: 18%; width: 40px; height: 75px; z-index: 1; transition: left .07s linear; image-rendering: pixelated; }
+.pixel-head, .pixel-body, .pixel-legs { position: absolute; display: block; }
+.pixel-head { top: 0; left: 8px; width: 25px; height: 23px; background: #e3bd93; border: 5px solid #443b42; }
+.pixel-body { top: 23px; left: 5px; width: 31px; height: 30px; background: #6a91a4; border: 4px solid #354858; }
+.pixel-legs { top: 53px; left: 8px; width: 24px; height: 22px; border-left: 9px solid #252d38; border-right: 9px solid #252d38; }
+.enemy-character .pixel-head { background: #ba8c81; border-color: #512e39; }
+.enemy-character .pixel-body { background: #a45150; border-color: #622e38; }
+.jumping { animation: pixel-jump .7s ease-out; }
+@keyframes pixel-jump { 50% { transform: translateY(-90px); } }
+.base-actions { position: absolute; bottom: 0; height: 72px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px; background: #211e26; color: #bcb09f; font-size: 12px; }
+.base-actions button { border: 1px solid #a98c6c; border-radius: 6px; background: #514135; color: #fff1d8; padding: 9px 14px; cursor: pointer; }
+.base-actions button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 600px) { .base-actions span { display: none; } .base-title { top: 25%; } .base-title span { padding: 0 20px; } }
+.player-character.crouching:not(.jumping) { transform: scaleY(.65); transform-origin: bottom; }
+.battle-landscape { position: fixed; z-index: 0; inset: -20px; overflow: hidden; filter: blur(10px) brightness(.45); pointer-events: none; }
+.battle-landscape .base-sky { inset: 0; }
+.theme-light .battle-landscape { filter: blur(10px) brightness(.85); }
+.Playerstats, .Enemystats, .level-info, .pile-controls, #deck { z-index: 1; }
+.flee-button { position: fixed; z-index: 3; top: 16px; left: 16px; padding: 8px 12px; border: 1px solid #a98c6c; border-radius: 7px; background: #29272f; color: #eadbc6; cursor: pointer; }
+.npc-label { position: absolute; bottom: 83px; left: 50%; transform: translateX(-50%); color: #fff1d3; font: bold 10px Arial, sans-serif; letter-spacing: .08em; text-shadow: 0 2px 4px #000; white-space: nowrap; }
+.merchant-npc .pixel-body { background: #a8874f; border-color: #62513d; }
+.upgrade-npc .pixel-body { background: #9a865d; border-color: #564739; }
+.upgrade-npc .pixel-head { border-color: #6b6862; }
+.walking:not(.jumping):not(.crouching) .pixel-legs { animation: walk-legs .3s steps(2) infinite alternate; }
+.walking:not(.jumping):not(.crouching) .pixel-body, .walking:not(.jumping):not(.crouching) .pixel-head { animation: walk-bob .3s steps(2) infinite alternate; }
+@keyframes walk-legs { from { transform: skewX(-15deg); } to { transform: skewX(15deg); } }
+@keyframes walk-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+.facing-left { scale: -1 1; }
+.interact-button { box-shadow: 0 0 12px #d1ad6b66; }
+@media (max-width: 600px) { .flee-button { top: 12px; left: 12px; font-size: 11px; } }
+@media (prefers-reduced-motion: reduce) { .walking .pixel-legs, .walking .pixel-body, .walking .pixel-head { animation: none !important; } }
