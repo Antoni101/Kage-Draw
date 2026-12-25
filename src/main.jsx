@@ -56,6 +56,14 @@ function HealthBar({ label, health, enemy = false, hit = 0 }) {
 function App() {
   const [game, setGame] = useState(newGame);
   const [showDeck, setShowDeck] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [menu, setMenu] = useState(null);
+  const [playingCard, setPlayingCard] = useState(null);
+  useEffect(() => {
+    if (!playingCard) return;
+    const timer = setTimeout(() => { resolveCard(playingCard); setPlayingCard(null); }, 750);
+    return () => clearTimeout(timer);
+  }, [playingCard]);
   useEffect(() => {
     if (game.phase !== 'enemy' || game.result) return;
     const timer = setTimeout(() => setGame(previous => {
@@ -63,14 +71,14 @@ function App() {
       const absorbed = Math.min(previous.block, previous.enemyAttack);
       const health = Math.max(0, previous.health - (previous.enemyAttack - absorbed));
       const damage = previous.enemyAttack - absorbed;
-      const impact = `${absorbed ? `${absorbed} blocked` : ''}${absorbed && damage ? ' · ' : ''}${damage ? `${damage} damage` : 'Attack blocked'}`;
+      const impact = `Enemy attacks for ${previous.enemyAttack} · ${absorbed ? `${absorbed} blocked` : ''}${absorbed && damage ? ' · ' : ''}${damage ? `${damage} damage` : 'Attack blocked'}`;
       return { ...previous, health, block: previous.block - absorbed, playerHit: previous.playerHit + (damage > 0 ? 1 : 0), impact, phase: 'impact' };
-    }), 1100);
+    }), 2200);
     return () => clearTimeout(timer);
   }, [game.phase, game.result]);
   useEffect(() => {
     if (game.phase !== 'impact') return;
-    const timer = setTimeout(() => setGame(previous => previous.phase !== 'impact' ? previous : previous.health <= 0 ? { ...previous, result: 'You lost!', phase: 'finished' } : { ...previous, phase: 'drawing' }), 1200);
+    const timer = setTimeout(() => setGame(previous => previous.phase !== 'impact' ? previous : previous.health <= 0 ? { ...previous, result: 'You lost!', phase: 'finished' } : { ...previous, phase: 'drawing' }), 1800);
     return () => clearTimeout(timer);
   }, [game.phase]);
   useEffect(() => {
@@ -78,10 +86,13 @@ function App() {
     const timer = setTimeout(() => setGame(previous => {
       if (previous.phase !== 'drawing' || previous.result) return previous;
       return drawCards({ ...previous, energy: 3, enemyAttack: Math.floor(Math.random() * 11) + previous.enemyPower, enemyPower: previous.enemyPower + 1, phase: 'player' }, 5);
-    }), 900);
+    }), 1600);
     return () => clearTimeout(timer);
   }, [game.phase, game.result]);
   function playCard(card) {
+    if (!playingCard && game.phase === 'player' && !game.result) setPlayingCard(card);
+  }
+  function resolveCard(card) {
     setGame(previous => {
       if (previous.result || previous.phase !== 'player' || previous.energy <= 0 || !previous.hand.some(item => item.id === card.id)) return previous;
       let next = { ...previous, hand: previous.hand.filter(item => item.id !== card.id), discard: [...previous.discard, card] };
@@ -105,15 +116,22 @@ function App() {
       <HealthBar label="Player" health={game.health} hit={game.playerHit} /><div className="stats"><span>🔰 Block <strong>{game.block}</strong></span><span>⚡ Energy <strong>{game.energy}/3</strong></span><span>💪 Power <strong>{game.power}</strong></span></div>
     </section>
     <section className="Enemystats" aria-label="Enemy stats">
-      <HealthBar label="Enemy" health={game.enemyHealth} enemy hit={game.enemyHit} /><div className="stats"><span>💥 Attack <strong>{game.enemyAttack}</strong></span></div>
+      <HealthBar label="Enemy" health={game.enemyHealth} enemy hit={game.enemyHit} />
     </section>
     <div className="level-info"><strong>LEVEL {game.level}</strong><span>{game.level < 4 ? `Next unlock: ${game.level === 1 ? 'Strength' : game.level === 2 ? 'Energy' : 'Redraw'} at level ${game.level + 1}` : 'All cards unlocked'}</span></div>
+    <nav className="town-buttons" aria-label="Other menus"><button onClick={() => setMenu('Merchant')}>⚖ Merchant</button><button onClick={() => setMenu('Upgrade')}>✦ Upgrade</button></nav>
+    {menu && <div className="modal-backdrop" onClick={() => setMenu(null)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="menu-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><h2 id="menu-title">{menu}</h2><button className="close-button" aria-label="Close" onClick={() => setMenu(null)}>×</button></div><p className="menu-placeholder">{menu === 'Merchant' ? 'The merchant is setting up shop. New cards are coming soon.' : 'Card upgrades are coming soon.'}</p></section></div>}
+    <button className="settings-button" onClick={() => setShowSettings(true)} aria-label="Open settings">⚙ <span>Settings</span></button>
+    {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}><section className="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><h2 id="settings-title">Settings</h2><button className="close-button" aria-label="Close settings" onClick={() => setShowSettings(false)}>×</button></div><div className="setting-row"><div><strong>Sound effects</strong><p>Attack sound and background music are currently unavailable.</p></div><button className="sound-toggle" disabled aria-label="Sound effects unavailable">Unavailable</button></div></section></div>}
     <div className="pile-controls"><div className="pile-count"><strong>{game.draw.length}</strong><span>Draw pile</span></div><button className="deck-button" onClick={() => setShowDeck(true)}>View deck <span>{game.cards.length} cards</span></button><div className="pile-count"><strong>{game.discard.length}</strong><span>Discard pile</span></div></div>
-    {game.phase !== 'player' && !game.result && <div className="turn-banner" key={game.phase} role="status">{game.phase === 'enemy' ? `Enemy attacks for ${game.enemyAttack}` : game.phase === 'impact' ? game.impact : 'Your turn'}</div>}
+    {game.phase === 'enemy' && !game.result && <div className="enemy-card-animation" role="status" aria-label={`Enemy attacks for ${game.enemyAttack}`}><div className="card atk enemy-action-card"><CardFace card={{ role: 'atk', value: game.enemyAttack }} /></div></div>}
+    {game.phase === 'impact' && !game.result && <div className="turn-banner" role="status">{game.impact}</div>}
+    {game.phase === 'drawing' && !game.result && <div className="turn-banner" role="status">Your turn</div>}
+    {playingCard && <div className={`play-animation play-${playingCard.role}`} aria-hidden="true"><div className={`card ${playingCard.role}`}><CardFace card={playingCard} power={game.power} /></div>{playingCard.role === 'atk' && <span className="slash-effect">✦</span>}{playingCard.role === 'blk' && <span className="shield-effect">⬡</span>}</div>}
     {showDeck && <div className="modal-backdrop" onClick={() => setShowDeck(false)}><section className="deck-modal" role="dialog" aria-modal="true" aria-labelledby="deck-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="deck-title">Your deck</h2><p>Cards keep their values throughout this battle.</p></div><button className="close-button" aria-label="Close deck" onClick={() => setShowDeck(false)}>×</button></div><div className="deck-list">{game.cards.map(card => <div className={`card deck-card ${card.role}`} key={card.id}><CardFace card={card} power={game.power} location={game.hand.some(item => item.id === card.id) ? 'In hand' : game.discard.some(item => item.id === card.id) ? 'Discard' : 'Draw pile'} /></div>)}</div><p className="deck-note">When the draw pile runs out, the discard pile is shuffled into it.</p></section></div>}
     {game.result && <div className="result" role="status"><h1>{game.result}</h1>{game.result === 'You win!' ? <><p>{game.level < 4 ? `${['', 'Strength', 'Energy', 'Redraw'][game.level]} cards unlocked!` : 'Ready for the next battle?'}</p><button onClick={() => setGame(newGame(game.level + 1))}>Next level</button></> : <><p>Give it another try.</p><button onClick={() => setGame(newGame())}>Start over</button></>}</div>}
     <div id="deck" aria-label="Your hand">
-      {game.hand.map(card => <button key={card.id} className={`card ${card.role}`} disabled={!!game.result || game.phase !== 'player'} onClick={() => playCard(card)} aria-label={`${cardInfo[card.role].name}: ${card.role === 'atk' ? card.value + game.power : card.role === 'other' ? 1 : card.value}. ${cardInfo[card.role].description}`}>
+      {game.hand.map(card => <button key={card.id} className={`card ${card.role}`} disabled={!!game.result || game.phase !== 'player' || !!playingCard} onClick={() => playCard(card)} aria-label={`${cardInfo[card.role].name}: ${card.role === 'atk' ? card.value + game.power : card.role === 'other' ? 1 : card.value}. ${cardInfo[card.role].description}`}>
         <CardFace card={card} power={game.power} />
       </button>)}
     </div>

@@ -103,3 +103,27 @@ main { min-height: 100dvh; }
 .turn-banner { background: #16151dec; border: 1px solid #947b64; box-shadow: 0 8px 30px #0009; font-size: clamp(16px, 2.5vw, 24px); }
 @media (max-width: 600px) { #deck { gap: 3px; } .card:not(.deck-card) { width: 19%; height: 155px; padding: 7px 4px 5px; border-width: 2px; } .card:not(.deck-card) .card-title { font-size: 11px; } .card:not(.deck-card) .card-art { font-size: 28px; } .card:not(.deck-card) .card-description { min-height: 37px; font-size: 9px; } .card-cost { width: 23px; height: 23px; font-size: 11px; } .pile-controls { bottom: 180px; } .deck-list { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } .deck-card { width: 120px; } }
 @media (prefers-reduced-motion: reduce) { .health-hit { animation: none; } }
+.settings-button { position: fixed; z-index: 3; top: 16px; right: 16px; padding: 8px 12px; border: 1px solid #756353; border-radius: 7px; background: #29272f; color: #eadbc6; cursor: pointer; }
+.settings-modal { width: min(420px, 100%); padding: 24px; border: 1px solid #756353; border-radius: 12px; background: #25242b; color: #f2e5d1; box-shadow: 0 12px 40px #0008; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; padding-top: 18px; border-top: 1px solid #ffffff20; }
+.setting-row p { margin: 6px 0 0; color: #b5a995; font-size: 13px; }
+.sound-toggle { padding: 8px 10px; border: 1px solid #716962; border-radius: 6px; background: #37343a; color: #b7aea2; }
+@media (max-width: 600px) { .settings-button { top: 12px; right: 12px; } .settings-button span { display: none; } }
+.turn-banner { animation-duration: 1.6s; }
+@media (min-width: 601px) { .Enemystats { top: 75px; } }
+.town-buttons { position: fixed; z-index: 3; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+.town-buttons button { padding: 8px 12px; border: 1px solid #756353; border-radius: 7px; background: #29272f; color: #eadbc6; cursor: pointer; white-space: nowrap; }
+.level-info { top: 64px; }
+.menu-placeholder { color: #b5a995; line-height: 1.5; }
+.enemy-card-animation { position: fixed; z-index: 2; top: 35%; left: 50%; pointer-events: none; animation: enemy-card 2.2s ease-in-out both; }
+.enemy-action-card { width: 150px; height: 205px; }
+@keyframes enemy-card { 0% { opacity: 0; transform: translate(-50%, -100%) scale(.6) rotate(12deg); } 20%, 65% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); } 85% { opacity: 1; transform: translate(-95%, -20%) scale(1.1) rotate(-16deg); } 100% { opacity: 0; transform: translate(-110%, 10%) scale(.8) rotate(-24deg); } }
+.play-animation { position: fixed; z-index: 2; left: 50%; bottom: 80px; pointer-events: none; animation: play-card .75s ease-in both; }
+@keyframes play-card { 0% { opacity: 1; transform: translate(-50%, 0) scale(1); } 50% { opacity: 1; transform: translate(-50%, -80px) scale(1.1); } 100% { opacity: 0; transform: translate(30%, -200px) scale(.7) rotate(15deg); } }
+.play-blk { animation-name: play-block; }
+@keyframes play-block { 0% { opacity: 1; transform: translate(-50%, 0) scale(1); } 55% { opacity: 1; transform: translate(-50%, -100px) scale(1.12); } 100% { opacity: 0; transform: translate(-50%, -130px) scale(.85); } }
+.slash-effect, .shield-effect { position: absolute; left: 50%; top: 30%; font-size: 130px; color: #ffe1b5; text-shadow: 0 0 18px #ff8265, 0 0 35px #ff8265; animation: effect-flash .75s ease-out both; }
+.shield-effect { color: #a7edff; text-shadow: 0 0 18px #61d8ff, 0 0 35px #61d8ff; }
+@keyframes effect-flash { 0%, 25% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 55% { opacity: .95; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); } }
+@media (max-width: 600px) { .town-buttons { top: 48px; } .town-buttons button { font-size: 11px; padding: 6px 8px; } .level-info { top: 14px; } .Playerstats, .Enemystats { top: 100px; } }
+@media (prefers-reduced-motion: reduce) { .enemy-card-animation, .play-animation, .slash-effect, .shield-effect { animation: none; } .enemy-card-animation { transform: translate(-50%, -50%); } .play-animation { transform: translateX(-50%); } }
