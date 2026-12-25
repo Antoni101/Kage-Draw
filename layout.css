@@ -127,3 +127,21 @@ main { min-height: 100dvh; }
 @keyframes effect-flash { 0%, 25% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 55% { opacity: .95; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); } }
 @media (max-width: 600px) { .town-buttons { top: 48px; } .town-buttons button { font-size: 11px; padding: 6px 8px; } .level-info { top: 14px; } .Playerstats, .Enemystats { top: 100px; } }
 @media (prefers-reduced-motion: reduce) { .enemy-card-animation, .play-animation, .slash-effect, .shield-effect { animation: none; } .enemy-card-animation { transform: translate(-50%, -50%); } .play-animation { transform: translateX(-50%); } }
+.health { position: relative; }
+.damage-number { position: absolute; z-index: 3; top: -5px; left: 50%; color: #ff7979; font-size: 25px; font-weight: 800; text-shadow: 0 2px 5px #000, 0 0 10px #e63333; pointer-events: none; animation: damage-float 1.4s ease-out forwards; }
+@keyframes damage-float { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.7); } 20% { opacity: 1; transform: translate(-50%, -6px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -48px) scale(1); } }
+.theme-toggle, .upgrade-option button { border: 1px solid #a98c6c; border-radius: 6px; background: #514135; color: #fff1d8; padding: 8px 10px; cursor: pointer; }
+.upgrade-option { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.upgrade-option button { font-size: 11px; }
+.upgrade-option button:disabled { opacity: .45; cursor: not-allowed; }
+.merchant-ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 18px; }
+.merchant-ideas > div { display: flex; gap: 12px; padding: 15px; border: 1px solid #6d5d51; border-radius: 9px; background: #ffffff09; }
+.merchant-ideas > div > span { font-size: 28px; }
+.merchant-ideas p { color: #c4b6a5; font-size: 13px; line-height: 1.4; }
+.merchant-ideas small { color: #d0a96f; }
+.theme-light { background: radial-gradient(ellipse at 50% 35%, #fff9ed, #e5d5c1 70%, #cbb8a1); }
+.theme-light .health-heading, .theme-light .stats, .theme-light .level-info, .theme-light .pile-controls { color: #493b31; }
+.theme-light .health-heading strong span { color: #76675c; }
+.theme-light .stats span { background: #fff9; border-color: #bcae9d; }
+.theme-light .stats strong { color: #332820; }
+@media (prefers-reduced-motion: reduce) { .damage-number { animation: none; opacity: 0; } }
