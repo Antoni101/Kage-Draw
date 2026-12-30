@@ -6,6 +6,7 @@ export function createFightMusic(elements, tracks, shuffle, announce) {
   let selected = null;
   let loading = null;
   let volume = 0;
+  let paused = false;
   let lastTrack;
   const fades = new Map();
   const failed = new Set();
@@ -28,7 +29,7 @@ export function createFightMusic(elements, tracks, shuffle, announce) {
   }
 
   function play(audio) {
-    if (audio?.paused) audio.play().catch(() => {});
+    if (!paused && audio?.paused) audio.play().catch(() => {});
   }
 
   function next() {
@@ -52,7 +53,7 @@ export function createFightMusic(elements, tracks, shuffle, announce) {
   const listeners = elements.flatMap(audio => {
     const handlers = {
       playing() {
-        if (!volume) { audio.pause(); return; }
+        if (!volume || paused) { audio.pause(); return; }
         if (audio === loading?.audio) {
           const outgoing = selected;
           const remaining = outgoing ? (outgoing.duration - outgoing.currentTime) * 1000 : Infinity;
@@ -104,6 +105,18 @@ export function createFightMusic(elements, tracks, shuffle, announce) {
     resume() {
       if (!loading) play(selected);
       else play(loading.audio);
+    },
+    setPaused(value) {
+      if (value === paused) return;
+      paused = value;
+      if (paused) {
+        fades.forEach(cancelAnimationFrame);
+        fades.clear();
+        elements.forEach(audio => audio.pause());
+      } else if (volume) {
+        if (selected) selected.volume = volume;
+        play(loading?.audio ?? selected);
+      }
     },
     setVolume(target) {
       if (target === volume) return;

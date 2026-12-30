@@ -5,11 +5,11 @@ import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = (await readFile(`${root}/src/main.jsx`, 'utf8')).replace("createRoot(document.getElementById('root')).render(<App />);", 'export { advanceCampResidents, resolveEggPackItem, needsPackSaleConfirmation, shopPrice, petCollectionCapacity, syncNestEggs, petEnemyMultiplier, petGeneration, petPotentialTraits, petPotentialBonus, petEffectiveTraits, petAgeIndex, awardPetXp, refreshEggShop, purchaseEgg, purchaseEggPack, chestGoldReward, enemiesGuarding, isDudPet, petDisplayRarity, petAppearance, mixedPetAppearance, newGame, awardVictory, xpNeeded, eggCatalog, petCatalog, rollPet, createChests, updateChestArea, migrateGame, visibleAreaEnemies, newBlacksmith, cardLevel, cardUpgradeCost, breedEgg, eggInfo, sellPetFromGame, petSalePrice, petCapacityUpgradeCost, rollPetTrait, latestSavedGame, createEnemies, createTowerFloor, createTowerChestArea, towerFloorCleared, storageUsed, breedCost, relicStrength, gearCatalog, cardBuyPrice, merchantCardPrice, purchaseMerchantCard, breedPetsInGame, createCardPack, cardPackHasMythicalEgg, equipGearInGame, relicAssignments, moveGearToEquipment, moveToInventorySlot, progressUpdates, eggForPurchase, rollEggPackType, resolveEggPack, skillCost, hasAffordableSkill, showSkillNotice, acknowledgeSkillNotice, relicDescription, startPlayerTurn, finishPetBlock, endPlayerTurn, startPetAttack, landPetAttack, resolvePetAttack, handLimit, drawCards, freshBattleDeck, buyCapacityUpgrade, petSlotCount, equippedPetIndexes, equipPetInSlot, activePet, questReady, moveAreaEnemy, retiredCards, gearOres, forgePurchaseStatus, buyBlacksmithGear, areaAccessMessage, rollEnemyMove, planEnemyIntents, planEnemyStatuses, uniqueEnemyMoves, makeEnemyStats, defeatPlayer, createRun, createRockyRoom, completeRockyRescue, beginRockyLesson, practiceRockyLesson, finishHatch, createExpedition, createRouteRoom, createRouteChestArea, routeEnemyMultiplier, routeGoldMultiplier, nextRouteRoom, routeExitReady, routeClearCount, restoreRunState, endedRunKey, resolveBattleCard, rollMerchantStock, restoreMerchantStock, removeMerchantStock, CARD_PACK_PRICE, cardCost, shopCards, cardRarity, rollPackCard, addPackToGame, resolveEnemyTurn, learnSkillInGame, nearTent, pairOdds, rollPairRarity, sellVendorItem, sellAllVendorItems, canBreedTogether, sellEggFromGame, eggSalePrice, makeEgg, eggReady, eggWait, capSavedPetChances, updateMythicalEggTimers, earlyHatchCost, eggName, cameraOffset, expandAreaRoster, isWorldArea, preloadAreaImage, PACKS, cardSellPrice, cardCollectionCatalog, knownCardRoles, attackDamagePerHit, previewEnemyHit, prepareSettledHits, startShadowAttack, resolveShadowAttack, upgradeValue, cardHits, hitInterval, attackHitsBeforeDefeat, attackHitSchedule, attackAnimationDuration, hatchFailure, resolvePackCards, packCardSalePrice, needsCardSaleConfirmation, merchantCardAllowed, selectBattleEnemy, advanceEnemyQueue, refreshGroupIntents, readEnemy, projectEnemy, getTutorialStep, encounterEnemyCount, jumpArcHeight, openingLines, defaultTheme, merchantTips, pickMerchantTip, cardRemovalCost, removeDeckCard, trashInventoryItem, awardGroupVictory, cropCatalog, openingPlayerName, autosaveEnabledByDefault, autosaveMilestoneState, isAutosaveMilestone, questCatalog, merchantHasNews, merchantNewsKind, refillQuestSlots, claimQuestInGame, activeQuests, refreshQuests, questProgressValue, awardChest, claimRoomChest, rollChestOre, rollChestCards, chooseChestCard, markCardsSeen, selectTutorialTarget };');
+const source = (await readFile(`${root}/src/main.jsx`, 'utf8')).replace("createRoot(document.getElementById('root')).render(<App />);", 'export { advanceCampResidents, resolveEggPackItem, needsPackSaleConfirmation, shopPrice, petCollectionCapacity, syncNestEggs, petEnemyMultiplier, petGeneration, petPotentialTraits, petPotentialBonus, petEffectiveTraits, petAgeIndex, awardPetXp, refreshEggShop, purchaseEgg, purchaseEggPack, chestGoldReward, enemiesGuarding, isDudPet, petDisplayRarity, petAppearance, mixedPetAppearance, newGame, awardVictory, xpNeeded, drawBattleHand, canPlayBattleCard, eggCatalog, petCatalog, rollPet, createChests, updateChestArea, migrateGame, visibleAreaEnemies, newBlacksmith, cardLevel, cardUpgradeCost, breedEgg, eggInfo, sellPetFromGame, petSalePrice, petCapacityUpgradeCost, rollPetTrait, latestSavedGame, createEnemies, createTowerFloor, createTowerChestArea, towerFloorCleared, storageUsed, breedCost, relicStrength, gearCatalog, cardBuyPrice, merchantCardPrice, purchaseMerchantCard, breedPetsInGame, createCardPack, cardPackHasMythicalEgg, equipGearInGame, relicAssignments, moveGearToEquipment, moveToInventorySlot, progressUpdates, eggForPurchase, rollEggPackType, resolveEggPack, skillCost, hasAffordableSkill, showSkillNotice, acknowledgeSkillNotice, relicDescription, startPlayerTurn, finishPetBlock, endPlayerTurn, startPetAttack, landPetAttack, resolvePetAttack, handLimit, drawCards, freshBattleDeck, buyCapacityUpgrade, petSlotCount, equippedPetIndexes, equipPetInSlot, activePet, questReady, moveAreaEnemy, retiredCards, gearOres, forgePurchaseStatus, buyBlacksmithGear, areaAccessMessage, rollEnemyMove, planEnemyIntents, planEnemyStatuses, uniqueEnemyMoves, makeEnemyStats, defeatPlayer, createRun, createRockyRoom, completeRockyRescue, finishExpeditionBriefing, beginRockyLesson, practiceRockyLesson, finishHatch, createExpedition, createRouteRoom, createRouteChestArea, routeEnemyMultiplier, routeHealthMultiplier, routeGoldMultiplier, nextRouteRoom, routeExitReady, routeClearCount, restoreRunState, endedRunKey, resolveBattleCard, rollMerchantStock, restoreMerchantStock, removeMerchantStock, CARD_PACK_PRICE, cardCost, shopCards, cardRarity, rollPackCard, addPackToGame, resolveEnemyTurn, learnSkillInGame, nearTent, pairOdds, rollPairRarity, sellVendorItem, sellAllVendorItems, canBreedTogether, sellEggFromGame, eggSalePrice, makeEgg, eggReady, eggWait, capSavedPetChances, updateMythicalEggTimers, earlyHatchCost, eggName, cameraOffset, expandAreaRoster, isWorldArea, preloadAreaImage, PACKS, cardSellPrice, cardCollectionCatalog, knownCardRoles, attackDamagePerHit, previewEnemyHit, prepareSettledHits, startShadowAttack, resolveShadowAttack, upgradeValue, cardHits, hitInterval, attackHitsBeforeDefeat, attackHitSchedule, attackAnimationDuration, hatchFailure, resolvePackCards, packCardSalePrice, needsCardSaleConfirmation, merchantCardAllowed, selectBattleEnemy, advanceEnemyQueue, refreshGroupIntents, readEnemy, projectEnemy, getTutorialStep, encounterEnemyCount, jumpArcHeight, openingLines, defaultTheme, merchantTips, pickMerchantTip, cardRemovalCost, removeDeckCard, trashInventoryItem, awardGroupVictory, cropCatalog, openingPlayerName, autosaveEnabledByDefault, autosaveMilestoneState, isAutosaveMilestone, questCatalog, merchantHasNews, merchantNewsKind, refillQuestSlots, claimQuestInGame, activeQuests, refreshQuests, questProgressValue, awardChest, claimRoomChest, rollChestOre, rollChestCards, chooseChestCard, markCardsSeen, selectTutorialTarget };');
 const result = await build({ stdin: { contents: source, resolveDir: `${root}/src`, sourcefile: 'test-entry.jsx', loader: 'jsx' }, bundle: true, write: false, platform: 'node', format: 'esm', loader: { '.css': 'empty' } });
 const temp = path.join(tmpdir(), 'grimdraw-core-bundle.mjs');
 await writeFile(temp, result.outputFiles[0].text);
-const { advanceCampResidents, resolveEggPackItem, needsPackSaleConfirmation, shopPrice, petCollectionCapacity, syncNestEggs, petEnemyMultiplier, petGeneration, petPotentialTraits, petPotentialBonus, petEffectiveTraits, petAgeIndex, awardPetXp, refreshEggShop, purchaseEgg, purchaseEggPack, chestGoldReward, enemiesGuarding, isDudPet, petDisplayRarity, petAppearance, mixedPetAppearance, newGame, awardVictory, xpNeeded, eggCatalog, petCatalog, rollPet, createChests, updateChestArea, migrateGame, visibleAreaEnemies, newBlacksmith, cardLevel, cardUpgradeCost, breedEgg, eggInfo, sellPetFromGame, petSalePrice, petCapacityUpgradeCost, rollPetTrait, latestSavedGame, createEnemies, createTowerFloor, createTowerChestArea, towerFloorCleared, storageUsed, breedCost, relicStrength, gearCatalog, cardBuyPrice, merchantCardPrice, purchaseMerchantCard, breedPetsInGame, createCardPack, cardPackHasMythicalEgg, equipGearInGame, relicAssignments, moveGearToEquipment, moveToInventorySlot, progressUpdates, eggForPurchase, rollEggPackType, resolveEggPack, skillCost, hasAffordableSkill, showSkillNotice, acknowledgeSkillNotice, relicDescription, startPlayerTurn, finishPetBlock, endPlayerTurn, startPetAttack, landPetAttack, resolvePetAttack, handLimit, drawCards, freshBattleDeck, buyCapacityUpgrade, petSlotCount, equippedPetIndexes, equipPetInSlot, activePet, questReady, moveAreaEnemy, retiredCards, gearOres, forgePurchaseStatus, buyBlacksmithGear, areaAccessMessage, rollEnemyMove, planEnemyIntents, planEnemyStatuses, uniqueEnemyMoves, makeEnemyStats, defeatPlayer, createRun, createRockyRoom, completeRockyRescue, beginRockyLesson, practiceRockyLesson, finishHatch, createExpedition, createRouteRoom, createRouteChestArea, routeEnemyMultiplier, routeGoldMultiplier, nextRouteRoom, routeExitReady, routeClearCount, restoreRunState, endedRunKey, resolveBattleCard, rollMerchantStock, restoreMerchantStock, removeMerchantStock, CARD_PACK_PRICE, cardCost, shopCards, cardRarity, rollPackCard, addPackToGame, resolveEnemyTurn, learnSkillInGame, nearTent, pairOdds, rollPairRarity, sellVendorItem, sellAllVendorItems, canBreedTogether, sellEggFromGame, eggSalePrice, makeEgg, eggReady, eggWait, capSavedPetChances, updateMythicalEggTimers, earlyHatchCost, eggName, cameraOffset, expandAreaRoster, isWorldArea, preloadAreaImage, PACKS, cardSellPrice, cardCollectionCatalog, knownCardRoles, attackDamagePerHit, previewEnemyHit, prepareSettledHits, startShadowAttack, resolveShadowAttack, upgradeValue, cardHits, hitInterval, attackHitsBeforeDefeat, attackHitSchedule, attackAnimationDuration, hatchFailure, resolvePackCards, packCardSalePrice, needsCardSaleConfirmation, merchantCardAllowed, selectBattleEnemy, advanceEnemyQueue, refreshGroupIntents, readEnemy, projectEnemy, getTutorialStep, encounterEnemyCount, jumpArcHeight, openingLines, defaultTheme, merchantTips, pickMerchantTip, cardRemovalCost, removeDeckCard, trashInventoryItem, awardGroupVictory, cropCatalog, openingPlayerName, autosaveEnabledByDefault, autosaveMilestoneState, isAutosaveMilestone, questCatalog, merchantHasNews, merchantNewsKind, refillQuestSlots, claimQuestInGame, activeQuests, refreshQuests, questProgressValue, awardChest, claimRoomChest, rollChestOre, rollChestCards, chooseChestCard, markCardsSeen, selectTutorialTarget } = await import(pathToFileURL(temp).href + '?run=' + Date.now());
+const { advanceCampResidents, resolveEggPackItem, needsPackSaleConfirmation, shopPrice, petCollectionCapacity, syncNestEggs, petEnemyMultiplier, petGeneration, petPotentialTraits, petPotentialBonus, petEffectiveTraits, petAgeIndex, awardPetXp, refreshEggShop, purchaseEgg, purchaseEggPack, chestGoldReward, enemiesGuarding, isDudPet, petDisplayRarity, petAppearance, mixedPetAppearance, newGame, awardVictory, xpNeeded, drawBattleHand, canPlayBattleCard, eggCatalog, petCatalog, rollPet, createChests, updateChestArea, migrateGame, visibleAreaEnemies, newBlacksmith, cardLevel, cardUpgradeCost, breedEgg, eggInfo, sellPetFromGame, petSalePrice, petCapacityUpgradeCost, rollPetTrait, latestSavedGame, createEnemies, createTowerFloor, createTowerChestArea, towerFloorCleared, storageUsed, breedCost, relicStrength, gearCatalog, cardBuyPrice, merchantCardPrice, purchaseMerchantCard, breedPetsInGame, createCardPack, cardPackHasMythicalEgg, equipGearInGame, relicAssignments, moveGearToEquipment, moveToInventorySlot, progressUpdates, eggForPurchase, rollEggPackType, resolveEggPack, skillCost, hasAffordableSkill, showSkillNotice, acknowledgeSkillNotice, relicDescription, startPlayerTurn, finishPetBlock, endPlayerTurn, startPetAttack, landPetAttack, resolvePetAttack, handLimit, drawCards, freshBattleDeck, buyCapacityUpgrade, petSlotCount, equippedPetIndexes, equipPetInSlot, activePet, questReady, moveAreaEnemy, retiredCards, gearOres, forgePurchaseStatus, buyBlacksmithGear, areaAccessMessage, rollEnemyMove, planEnemyIntents, planEnemyStatuses, uniqueEnemyMoves, makeEnemyStats, defeatPlayer, createRun, createRockyRoom, completeRockyRescue, finishExpeditionBriefing, beginRockyLesson, practiceRockyLesson, finishHatch, createExpedition, createRouteRoom, createRouteChestArea, routeEnemyMultiplier, routeHealthMultiplier, routeGoldMultiplier, nextRouteRoom, routeExitReady, routeClearCount, restoreRunState, endedRunKey, resolveBattleCard, rollMerchantStock, restoreMerchantStock, removeMerchantStock, CARD_PACK_PRICE, cardCost, shopCards, cardRarity, rollPackCard, addPackToGame, resolveEnemyTurn, learnSkillInGame, nearTent, pairOdds, rollPairRarity, sellVendorItem, sellAllVendorItems, canBreedTogether, sellEggFromGame, eggSalePrice, makeEgg, eggReady, eggWait, capSavedPetChances, updateMythicalEggTimers, earlyHatchCost, eggName, cameraOffset, expandAreaRoster, isWorldArea, preloadAreaImage, PACKS, cardSellPrice, cardCollectionCatalog, knownCardRoles, attackDamagePerHit, previewEnemyHit, prepareSettledHits, startShadowAttack, resolveShadowAttack, upgradeValue, cardHits, hitInterval, attackHitsBeforeDefeat, attackHitSchedule, attackAnimationDuration, hatchFailure, resolvePackCards, packCardSalePrice, needsCardSaleConfirmation, merchantCardAllowed, selectBattleEnemy, advanceEnemyQueue, refreshGroupIntents, readEnemy, projectEnemy, getTutorialStep, encounterEnemyCount, jumpArcHeight, openingLines, defaultTheme, merchantTips, pickMerchantTip, cardRemovalCost, removeDeckCard, trashInventoryItem, awardGroupVictory, cropCatalog, openingPlayerName, autosaveEnabledByDefault, autosaveMilestoneState, isAutosaveMilestone, questCatalog, merchantHasNews, merchantNewsKind, refillQuestSlots, claimQuestInGame, activeQuests, refreshQuests, questProgressValue, awardChest, claimRoomChest, rollChestOre, rollChestCards, chooseChestCard, markCardsSeen, selectTutorialTarget } = await import(pathToFileURL(temp).href + '?run=' + Date.now());
 
 const paletteKeys = petCatalog.map(pet => { const look = petAppearance(pet); return `${look.primary}:${look.accent}`; });
 assert.equal(new Set(paletteKeys).size, petCatalog.length, 'catalog pets have distinct palettes');
@@ -439,7 +439,11 @@ for (const [i, npc] of ['Upgrade', 'Blacksmith', 'Pets'].entries()) {
 }
 assert.equal(rescueRun.gold, skippedStart.gold);
 assert.equal(rescueRun.level, 5);
+assert.equal(rescueRun.tutorial.briefingPending, true);
+assert.match(areaAccessMessage(rescueRun, rescueRun.route.order[0]), /Talk to Pavel/);
+rescueRun = finishExpeditionBriefing(rescueRun);
 assert.equal(rescueRun.tutorial.completed, true);
+assert.equal(rescueRun.tutorial.riftKey, true);
 assert.match(areaAccessMessage(rescueRun, 'cave'), /closed/);
 assert.equal(areaAccessMessage(rescueRun, rescueRun.route.order[0]), '');
 const retiredWorkerSave = migrateGame({ ...newGame(7), miner: { recruited: true }, specialCards: [{ role: 'drill' }], pendingPack: [{ role: 'drill', kind: 'special' }] });
@@ -875,8 +879,8 @@ try {
   const starting = makeEnemyStats(20, 'tower_guard', 'tower', true, 1);
   const floorTwo = makeEnemyStats(21, 'tower_guard', 'tower', true, 2);
   const floorThree = makeEnemyStats(22, 'tower_guard', 'tower', true, 3);
-  assert.equal(floorTwo.enemyMaxHealth, Math.ceil(starting.enemyMaxHealth * 1.25));
-  assert.equal(floorThree.enemyMaxHealth, Math.ceil(starting.enemyMaxHealth * 1.25 ** 2));
+  assert.equal(floorTwo.enemyMaxHealth, Math.ceil(starting.enemyMaxHealth * 1.75));
+  assert.equal(floorThree.enemyMaxHealth, Math.ceil(starting.enemyMaxHealth * 1.75 ** 2));
   assert.equal(floorThree.enemyHealth, floorThree.enemyMaxHealth);
   assert.equal(floorTwo.enemyMove.damage, Math.round(starting.enemyMove.damage * 1.05));
   assert.equal(floorThree.enemyMove.damage, Math.round(starting.enemyMove.damage * 1.05 ** 2));
@@ -1192,7 +1196,7 @@ let totalRooms = 0;
 while (totalRooms < 17) {
   const area = expedition.order[expedition.index];
   const data = createRouteRoom(expedition, 1);
-  const bossRoom = expedition.room === (area === 'tower' ? 5 : 3);
+  const bossRoom = area !== 'tower' && expedition.room === 3;
   const chestArea = createRouteChestArea(expedition);
   const roomGame = { ...newGame(), route: expedition, worldAreas: { [area]: data }, chestAreas: { [area]: chestArea } };
   assert.equal(routeExitReady(roomGame), false);
@@ -1200,8 +1204,12 @@ while (totalRooms < 17) {
   if (bossRoom) {
     assert.equal(roster.length, 1);
     assert(roster[0].elite);
-    assert.equal(roster[0].guards.length, 3);
-  } else assert(roster.length >= 3);
+    assert.equal(roster[0].guards, undefined);
+    assert.equal(roster[0].name, { field: 'Goblin King', desert: 'Sand Pharaoh', peaks: 'Frost Giant', forest: 'Moon Wolf' }[area]);
+  } else if (area === 'tower') {
+    assert(roster.length >= 3);
+    assert(roster.every(enemy => !enemy.boss));
+  } else assert.equal(roster.length, expedition.room + 1);
   const cleared = { ...data, defeatedUntil: Object.fromEntries(roster.map(foe => [foe.id, true])) };
   assert.deepEqual(visibleAreaEnemies(cleared, Number.MAX_SAFE_INTEGER), []);
   let afterBattle = { ...roomGame, worldAreas: { [area]: cleared } };
@@ -1254,12 +1262,12 @@ while (totalRooms < 17) {
     assert.deepEqual(campSave.route, next);
     expedition = next;
   } else {
-    const enemies = [roster[0], ...roster[0].guards].map(enemy => ({ enemyHealth: 0, enemyAppearance: { ...enemy, area: 'tower', towerFloor: 5 } }));
+    const enemies = roster.map(enemy => ({ enemyHealth: 0, enemyAppearance: { ...enemy, area: 'tower', towerFloor: 5 } }));
     const wonExpedition = awardGroupVictory({ ...roomGame, battleEnemies: enemies });
     assert.equal(wonExpedition.result, 'You win!');
-    assert.equal(wonExpedition.route.won, true);
-    assert.equal(routeClearCount(wonExpedition.route), 17);
-    assert.equal(routeExitReady(wonExpedition), false);
+    assert.equal(wonExpedition.route.won, false);
+    assert.equal(routeClearCount(wonExpedition.route), 16);
+    assert.equal(routeExitReady(wonExpedition), true);
   }
 }
 assert(createEnemies('cave').every(enemy => enemy.x < 55));
@@ -1284,6 +1292,57 @@ assert(Math.abs(routeGoldMultiplier(newBalanceArea) / routeGoldMultiplier({ ...b
 const roomReward = { ...newGame(), route: nextBalanceRoom, enemyAppearance: { type: 'foe', area: 'desert' } };
 assert.equal(awardVictory(roomReward).reward.gold, 67);
 assert.equal(awardVictory({ ...roomReward, defeatCounts: { foe: 100 } }).reward.gold, 67);
+{
+  // Expedition boss actions use the normal player and enemy turn paths.
+  assert.equal(routeHealthMultiplier(nextBalanceRoom), 1.17);
+  assert.equal(routeHealthMultiplier({ ...balanceRoute, index: 4, room: 2 }) /
+    routeHealthMultiplier({ ...balanceRoute, index: 4, room: 1 }), 1.75);
+  const bossFixture = (type, round = 1, health = 50) => {
+    const owner = newGame(5);
+    const boss = {
+      ...readEnemy(owner), enemyAppearance: { id: 'boss', type, boss: true, area: 'field', routeScale: 1 },
+      enemyMaxHealth: 50, enemyHealth: health, enemyPower: 6,
+    };
+    return planEnemyIntents(projectEnemy({ ...owner, phase: 'enemy', bossRound: round,
+      battleEnemies: [boss], targetEnemy: 0, enemyTurnIndex: 0 }, boss));
+  };
+  const frost = bossFixture('frost_giant', 3);
+  assert.equal(frost.enemyMove.bossAbility, 'slam');
+  const frozen = drawBattleHand(frost);
+  assert.equal(frozen.hand.length, 4);
+  assert.equal(frozen.frozenCardId, frozen.hand[0].id);
+  assert.equal(canPlayBattleCard({ ...frozen, energy: 10 }, frozen.hand[0]), false);
+  const pharaoh = bossFixture('sand_pharaoh');
+  const pharaohHand = drawBattleHand(pharaoh);
+  assert.equal(pharaohHand.hand.length, 3);
+  const shield = { id: 'debug-shield', role: 'blk', value: 5, level: 1 };
+  const cursed = resolveBattleCard({ ...pharaohHand, hand: [shield], energy: 5 }, shield);
+  assert.equal(cursed.playerStatus.kind, 'poison');
+  assert.equal(cursed.playerStatus.turns, 1);
+  assert(cursed.health < pharaohHand.health);
+  const cleave = bossFixture('goblin_king', 1).enemyMove;
+  const scepter = bossFixture('goblin_king', 2).enemyMove;
+  assert.equal(cleave.id, 'goblin_king_cleave');
+  assert.equal(scepter.id, 'goblin_king_scepter');
+  assert(scepter.damage > cleave.damage);
+  const summoned = resolveEnemyTurn(bossFixture('goblin_king', 3));
+  assert.equal(summoned.enemyMove.id, 'goblin_king_call');
+  assert.equal(summoned.battleEnemies[1].enemyMove.id, 'goblin_minion_jab');
+  assert.equal(summoned.battleEnemies.filter(unit => unit.enemyAppearance.summoned).length, 1);
+  const woundedKing = { ...summoned.battleEnemies[0], enemyHealth: 20 };
+  const minion = summoned.battleEnemies[1];
+  const sacrifice = planEnemyIntents(projectEnemy({ ...summoned, phase: 'enemy', enemyAttackLanded: 0,
+    bossRound: 4, battleEnemies: [woundedKing, minion] }, woundedKing));
+  assert.equal(sacrifice.enemyMove.id, 'goblin_king_sacrifice');
+  const healedKing = resolveEnemyTurn(sacrifice);
+  assert.equal(healedKing.battleEnemies[0].enemyHealth - woundedKing.enemyHealth,
+    minion.enemyHealth - healedKing.battleEnemies[1].enemyHealth);
+  const moonWolf = bossFixture('moon_wolf', 1, 20);
+  const claw = resolveEnemyTurn(moonWolf);
+  assert.equal(claw.battleEnemies.filter(enemy => enemy.enemyAppearance.type === 'wolf_pup').length, 6);
+  assert.equal(advanceEnemyQueue(claw).enemyMove.name, 'Moon Fang');
+
+}
 const routeStatRandom = Math.random;
 try {
   Math.random = () => 0;

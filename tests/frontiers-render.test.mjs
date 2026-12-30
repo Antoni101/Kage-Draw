@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { goblinCavesAttackArt, goblinCavesAttackEffects } from '../src/goblinCavesAttackArt.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = (await readFile(`${root}/src/main.jsx`, 'utf8')).replace("createRoot(document.getElementById('root')).render(<App />);", `import { renderToStaticMarkup } from 'react-dom/server';\nexport { newGame, gearCatalog, giftCopperChestplate, moveGearToEquipment };\nexport const renderPetPickerStats = pet => renderToStaticMarkup(<PetPickerStats pet={pet} />);\nexport const renderMenu = (type, props) => renderToStaticMarkup(type === 'eggPackReveal' ? <EggPackReveal {...props} /> : type === 'petHatchReveal' ? <PetHatchReveal {...props} /> : type === 'petCard' ? <PetCard {...props} /> : type === 'petDetails' ? <PetDetails {...props} /> : type === 'chestReward' ? <ChestReward {...props} /> : type === 'chestCards' ? <ChestCardChoice {...props} /> : type === 'roomEntry' ? <RoomEntry {...props} /> : type === 'interactionPrompt' ? <InteractionPrompt {...props} /> : type === 'highlightedDialogue' ? <HighlightedDialogue {...props} /> : type === 'collection' ? <CardCollection {...props} /> : type === 'merchantRemoval' ? <MerchantCardRemoval {...props} /> : type === 'npcIntroduction' ? <NpcIntroduction {...props} /> : type === 'rockyLesson' ? <RockyLesson {...props} /> : type === 'rockyCaptive' ? <RockyCaptive {...props} /> : type === 'npcDialogue' ? <NpcDialogue {...props} /> : type === 'merchantDialogue' ? <MerchantDialogue {...props} /> : type === 'menuControls' ? <MainMenuControls {...props} /> : type === 'audioStart' ? <AudioStartPrompt {...props} /> : type === 'opening' ? <OpeningScene {...props} /> : type === 'tutorialChoice' ? <TutorialChoice {...props} /> : type === 'gameOver' ? <GameOverScreen {...props} /> : type === 'questButton' ? <QuestButton {...props} /> : type === 'npcHelp' ? <NpcHelp {...props} /> : type === 'goldHud' ? <GoldHud {...props} /> : type === 'battlePlayer' ? <BattlePlayerPortrait {...props} /> : type === 'battleEnemies' ? <BattleEnemies {...props} /> : type === 'smith' ? <BlacksmithMenu {...props} /> : type === 'map' ? <MapMenu {...props} /> : type === 'pack' ? <CardPackReveal {...props} /> : type === 'enemyAttackAnimation' ? <EnemyAttackAnimation {...props} /> : type === 'petFlight' ? <PetAttackFlight {...props} /> : type === 'battlePet' ? <BattlePet {...props} /> : type === 'upgrade' ? <UpgradeMenu {...props} /> : type === 'quests' ? <QuestMenu {...props} /> : type === 'gearIcon' ? <GearIcon {...props} /> : type === 'cardFace' ? <CardFace {...props} /> : type === 'merchantInfo' ? <MerchantInfo /> : type === 'victory' ? <VictoryRewards {...props} /> : type === 'healthBar' ? <HealthBar {...props} /> : type === 'vendor' ? <VendorItemSales {...props} /> : type === 'petPicker' ? <PetPicker {...props} /> : type === 'relicPicker' ? <RelicPicker {...props} /> : type === 'encounterTransition' ? <EncounterTransition {...props} /> : type === 'attackHitEffects' ? <AttackHitEffects {...props} /> : type === 'saveLoading' ? <SaveLoading {...props} /> : type === 'worldFog' ? <WorldFog {...props} /> : type === 'areaTransition' ? <AreaTransition {...props} /> : <InventoryMenu {...props} />);`);
+const source = (await readFile(`${root}/src/main.jsx`, 'utf8')).replace("createRoot(document.getElementById('root')).render(<App />);", `import { renderToStaticMarkup } from 'react-dom/server';\nexport { newGame, gearCatalog, giftCopperChestplate, moveGearToEquipment };\nexport const renderPetPickerStats = pet => renderToStaticMarkup(<PetPickerStats pet={pet} />);\nexport const renderMenu = (type, props) => renderToStaticMarkup(type === 'eggPackReveal' ? <EggPackReveal {...props} /> : type === 'petHatchReveal' ? <PetHatchReveal {...props} /> : type === 'petCard' ? <PetCard {...props} /> : type === 'petDetails' ? <PetDetails {...props} /> : type === 'chestReward' ? <ChestReward {...props} /> : type === 'chestCards' ? <ChestCardChoice {...props} /> : type === 'roomEntry' ? <RoomEntry {...props} /> : type === 'interactionPrompt' ? <InteractionPrompt {...props} /> : type === 'highlightedDialogue' ? <HighlightedDialogue {...props} /> : type === 'collection' ? <CardCollection {...props} /> : type === 'merchantRemoval' ? <MerchantCardRemoval {...props} /> : type === 'npcIntroduction' ? <NpcIntroduction {...props} /> : type === 'rockyLesson' ? <RockyLesson {...props} /> : type === 'rockyCaptive' ? <RockyCaptive {...props} /> : type === 'npcDialogue' ? <NpcDialogue {...props} /> : type === 'merchantDialogue' ? <MerchantDialogue {...props} /> : type === 'menuControls' ? <MainMenuControls {...props} /> : type === 'audioStart' ? <AudioStartPrompt {...props} /> : type === 'opening' ? <OpeningScene {...props} /> : type === 'tutorialChoice' ? <TutorialChoice {...props} /> : type === 'gameOver' ? <GameOverScreen {...props} /> : type === 'questButton' ? <QuestButton {...props} /> : type === 'npcHelp' ? <NpcHelp {...props} /> : type === 'goldHud' ? <GoldHud {...props} /> : type === 'battlePlayer' ? <BattlePlayerPortrait {...props} /> : type === 'battleEnemies' ? <BattleEnemies {...props} /> : type === 'smith' ? <BlacksmithMenu {...props} /> : type === 'map' ? <MapMenu {...props} /> : type === 'pack' ? <CardPackReveal {...props} /> : type === 'enemyAttackAnimation' ? <EnemyAttackAnimation {...props} /> : type === 'petFlight' ? <PetAttackFlight {...props} /> : type === 'battlePet' ? <BattlePet {...props} /> : type === 'upgrade' ? <UpgradeMenu {...props} /> : type === 'quests' ? <QuestMenu {...props} /> : type === 'gearIcon' ? <GearIcon {...props} /> : type === 'cardFace' ? <CardFace {...props} /> : type === 'merchantInfo' ? <MerchantInfo /> : type === 'victory' ? <VictoryRewards {...props} /> : type === 'healthBar' ? <HealthBar {...props} /> : type === 'vendor' ? <VendorItemSales {...props} /> : type === 'petPicker' ? <PetPicker {...props} /> : type === 'relicPicker' ? <RelicPicker {...props} /> : type === 'attackHitEffects' ? <AttackHitEffects {...props} /> : type === 'saveLoading' ? <SaveLoading {...props} /> : type === 'worldFog' ? <WorldFog {...props} /> : type === 'areaTransition' ? <AreaTransition {...props} /> : <InventoryMenu {...props} />);`);
 const result = await build({ stdin: { contents: source, resolveDir: `${root}/src`, sourcefile: 'test-entry.jsx', loader: 'jsx' }, bundle: true, write: false, platform: 'node', format: 'cjs', loader: { '.css': 'empty' } });
 const temp = path.join(tmpdir(), 'grimdraw-frontiers-bundle.cjs'); await writeFile(temp, result.outputFiles[0].text);
 const { renderMenu, renderPetPickerStats, newGame, giftCopperChestplate, moveGearToEquipment } = await import(pathToFileURL(temp).href + '?run=' + Date.now());
@@ -98,8 +99,26 @@ assert.match(statusThrow, /battle-card-flight/);
 assert.match(statusThrow, /card-title">Venom Fang/);
 assert.doesNotMatch(statusThrow, /enemy-status-impact/);
 const statusImpact = renderMenu('enemyAttackAnimation', { move: venomMove, hit: 1, exiting: true });
-assert.match(statusImpact, /--status-color:#a7ed77/);
-assert.equal((statusImpact.match(/class="enemy-status-spark"/g) || []).length, 8);
+assert.match(statusImpact, /data-cave-effect="spider_status"/);
+assert.doesNotMatch(statusImpact, /enemy-status-impact/);
+const genericStatusImpact = renderMenu('enemyAttackAnimation', { move: { ...venomMove, id: 'werewolf_status' }, hit: 1 });
+assert.match(genericStatusImpact, /--status-color:#a7ed77/);
+assert.equal((genericStatusImpact.match(/class="enemy-status-spark"/g) || []).length, 8);
+const caveCardIds = [
+  ...['goblin', 'spider', 'skeleton'].flatMap(type => ['signature_0', 'signature_1', 'signature_2', 'status', 'block'].map(move => `${type}_${move}`)),
+  'goblin_minion_jab', 'goblin_king_cleave', 'goblin_king_scepter', 'goblin_king_call', 'goblin_king_sacrifice',
+];
+assert.equal(new Set(caveCardIds.map(id => JSON.stringify(goblinCavesAttackArt[id]))).size, caveCardIds.length);
+assert.equal(new Set(caveCardIds.map(id => JSON.stringify(goblinCavesAttackEffects[id].frames))).size, caveCardIds.length);
+for (const id of caveCardIds) {
+  const move = { id, name: id, damage: 1 };
+  assert.match(renderMenu('enemyAttackAnimation', { move }), new RegExp(`data-cave-card-art="${id}"`));
+  const impact = goblinCavesAttackEffects[id].target === 'caster'
+    ? renderMenu('battleEnemies', { game: { ...game, phase: 'impact', enemyAttackLanded: 1, enemyMove: move } })
+    : renderMenu('enemyAttackAnimation', { move, hit: 1 });
+  assert.match(impact, new RegExp(`data-cave-effect="${id}"`));
+  assert.equal((impact.match(/class="cave-move-frame"/g) || []).length, 3);
+}
 assert.doesNotMatch(statusImpact, /battle-card-flight|enemy-attack-hit-effect/);
 const guardCard = renderMenu('enemyAttackAnimation', { move: { id: 'enemy-block', name: 'Block', guard: 6 } });
 assert.match(guardCard, /Gain 6 block next turn/);
@@ -236,9 +255,12 @@ const relicChoices = renderMenu('relicPicker', { game: { ...game, relicSlots: 2,
 const loadingArea = renderMenu('areaTransition', { transition: { area: 'desert', phase: 'cover' } }); assert.match(loadingArea, /Loading Desert/); assert.match(loadingArea, /area-transition-cover/);
 const revealingArea = renderMenu('areaTransition', { transition: { area: 'base', phase: 'reveal' } }); assert.match(revealingArea, /area-transition-reveal/);
 
-assert.equal(renderMenu('encounterTransition', { started: false, scene: 'encounter' }), '');
-assert.match(renderMenu('encounterTransition', { started: true, scene: 'encounter' }), /ENCOUNTER!/);
-assert.equal(renderMenu('encounterTransition', { started: true, scene: 'battle' }), '');
+for (const [phase, scenery] of [['cover', 'desert'], ['reveal', 'base']]) {
+  const doorTravel = renderMenu('areaTransition', { transition: { phase, scenery, area: 'base', silent: true, viaDoor: true } });
+  assert.match(doorTravel, /area-scenery-fade area-door-fade/);
+  assert.doesNotMatch(doorTravel, /Loading/);
+}
+
 
 const commonUpgrade = renderMenu('upgrade', { game: { ...game, cards: [{ id: 'common-punch', role: 'punch', value: 5 }] }, upgradeTab: 'cards', setUpgradeTab: noop, setGame: noop, upgradeCard: noop });
 assert.doesNotMatch(commonUpgrade, /Punch/); assert.doesNotMatch(commonUpgrade, /Upgrade Punch for/);
@@ -269,6 +291,18 @@ for (const menu of ['Merchant', 'Pets', 'Upgrade', 'Blacksmith', 'Miner']) { con
 const readyOreShop = renderMenu('smith', { ...smithProps, game: { ...oreSmith, backpack: Array(4).fill('junk:iron_ore') } }); assert.match(readyOreShop, /forge-material ore-ready/); assert.match(readyOreShop, />Craft</); assert.doesNotMatch(readyOreShop, /forge-material ore-missing/);
 
 const enemiesForView = [1, 2, 3].map((id) => ({ enemyAppearance: { id, name: `Foe ${id}`, type: 'spider', level: 1 }, enemyHealth: id * 5, enemyMaxHealth: 30, enemyMove: { name: 'Bite', damage: id, hits: 1 }, burn: [], poison: [], lightning: [] })); const groupView = renderMenu('battleEnemies', { game: { ...game, battleEnemies: enemiesForView, phase: 'player', targetEnemy: 1 }, setGame: noop, locked: false }); assert.match(groupView, /Foe 1/); assert.match(groupView, /Foe 2/); assert.match(groupView, /Foe 3/); assert.equal((groupView.match(/aria-pressed="true"/g) || []).length, 1); assert.match(groupView, /Bite/); assert.match(groupView, /Deal 3 damage/);
+
+for (const [type, model, equipment] of [
+  ['goblin_king', 'goblin', 'goblin-king-crown'], ['sand_pharaoh', 'mummy', 'sand_pharaoh-equipment'],
+  ['frost_giant', 'icegolem', 'frost_giant-equipment'], ['moon_wolf', 'werewolf', 'moon_wolf-equipment'],
+  ['golem', 'golem', 'pass_guardian-equipment'],
+]) {
+  const enemy = { ...enemiesForView[0], enemyAppearance: { type, area: type === 'golem' ? 'cave' : 'field', boss: type !== 'golem', elite: true } };
+  const bossView = renderMenu('battleEnemies', { game: { ...game, battleEnemies: [enemy], phase: 'player' } });
+  assert.match(bossView, new RegExp(`data-enemy-type="${model}"`));
+  assert.match(bossView, new RegExp(equipment));
+  assert.doesNotMatch(bossView, /expedition-boss-sprite/);
+}
 
 const lowHealth = renderMenu('healthBar', { label: 'Player', health: 30, maxHealth: 100 }); const healthy = renderMenu('healthBar', { label: 'Player', health: 31, maxHealth: 100 }); const lowEnemy = renderMenu('healthBar', { label: 'Enemy', enemy: true, health: 10, maxHealth: 100 }); assert.match(lowHealth, /health-low/); assert.doesNotMatch(healthy, /health-low/); assert.doesNotMatch(lowEnemy, /health-low/);
 const enemyUnderAttack = renderMenu('battleEnemies', { game: { ...game, battleEnemies: enemiesForView, phase: 'player', targetEnemy: 1 }, setGame: noop, locked: true, playingCard: { id: 'triple', role: 'triple_cut', value: 3 } }); assert.equal((enemyUnderAttack.match(/enemy-recoil-motion/g) || []).length, 1); assert.match(enemyUnderAttack, /animation-duration:calc\(600ms/); assert.match(enemyUnderAttack, /enemy-card-impact/);

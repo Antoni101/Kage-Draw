@@ -1,3 +1,4 @@
+import { createPlayTimers, isPhoneBrowser } from './phonePlay';
 import React, { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../layout.css';
@@ -6,9 +7,10 @@ import { writeGameSave } from './savePreview';
 import { changelogDays, gameVersion } from './changelog';
 import { expeditionCardArt } from './expeditionCardArt';
 import { armorSpriteColors, armorSprites, combatCardSprites, goldCoinSprite } from './combatPixelArt';
+import { bossByType, expeditionBosses, expeditionBossMove, bossEquipment, moonPupSprite } from './expeditionBosses';
 import { axelHair, residentHairArt, residentPortraitArt, smithHammer, tillyApron } from './residentPortraitArt';
 import { cardHoverChoices, footstepChoices, footstepCue, goldSoundChoices, goldSoundCue, playEffect, startCampAmbience } from './soundEffects';
-import { goblinCavesAttackArt } from './goblinCavesAttackArt';
+import { goblinCavesAttackArt, goblinCavesAttackEffects } from './goblinCavesAttackArt';
 import { legacyTowerAttackIds, towerAttackArt, towerAttackEffects, towerFigures } from './towerArt';
 
 const ADVENTURE_AREAS = ['field', 'cave', 'desert', 'peaks', 'forest', 'tower'];
@@ -18,6 +20,11 @@ const musicVolume = (track, volume) => volume / 100 * (track === 'fight' ? .72 :
 const ROUTE_AREAS = ['field', 'desert', 'peaks', 'forest'];
 const AREA_ROOMS = 3;
 const TOWER_FLOORS = 5;
+const EDGE_SWEEP_MS = 2000;
+const AREA_TRAVEL_COVER_MS = 850;
+const AREA_TRAVEL_REVEAL_MS = 700;
+const TUTORIAL_STARTED_KEY = 'grimdraw-tutorial-started';
+const hasRiftKey = game => !!(game.tutorial?.riftKey || game.tutorial?.skipped || game.tutorial?.completed);
 const STARTING_GOLD = 70;
 const TUTORIAL_FIGHT_GOLD = 56;
 const rockyRescues = [
@@ -42,11 +49,15 @@ const expeditionUnlocked = game => game.level >= 5 && !!(game.tutorial?.complete
 const routeArea = route => route?.order[route.index];
 const routeRoomCount = area => area === 'tower' ? TOWER_FLOORS : AREA_ROOMS;
 const routeEnemyMultiplier = route => 1.25 ** route.index * 1.1 ** (route.index * (AREA_ROOMS - 1) + route.room - 1);
+const routeHealthMultiplier = route => routeArea(route) === 'tower'
+  ? 1.25 ** route.index * towerHealthMultiplier(route.room)
+  : 1.25 ** route.index * 1.17 ** (route.index * AREA_ROOMS + route.room - 1);
+const routeShards = route => route?.shards ?? route?.order.slice(0, route.index).filter(area => area !== 'tower') ?? [];
 const routeGoldMultiplier = route => 1.2 ** (route.index * AREA_ROOMS + route.room - 1);
 function createExpedition(firstArea) {
   const order = shuffle(ROUTE_AREAS.filter(area => area !== firstArea));
   if (ROUTE_AREAS.includes(firstArea)) order.unshift(firstArea);
-  return { order: [...order, 'tower'], index: 0, room: 1, revealed: 0, won: false };
+  return { order: [...order, 'tower'], index: 0, room: 1, revealed: 0, won: false, shards: [] };
 }
 function nextRouteRoom(route) {
   if (route.won || !routeArea(route)) return route;
@@ -60,10 +71,12 @@ function areaAccessMessage(game, area) {
   if (area === 'base') return '';
   const tutorial = game.tutorial || {};
   if (area === 'cave') {
-    if (tutorial.completed || tutorial.skipped) return 'Rocky Pass is closed.';
+    if (tutorial.completed || tutorial.skipped || tutorial.briefingPending) return 'Rocky Pass is closed.';
     return tutorial.rescueBriefed && tutorial.bought ? '' : 'Take Pavel’s free card and speak with him about his friends.';
   }
   if (area !== routeArea(game.route)) return 'Clear the current room to continue.';
+  if (tutorial.briefingPending) return 'Talk to Pavel at camp to learn about the expedition.';
+  if (area === 'tower' && routeShards(game.route).length < ROUTE_AREAS.length) return 'Collect all four sun shards to open the Tower.';
   return expeditionUnlocked(game) ? '' : 'Reach level 5 and rescue Pavel’s friends in Rocky Pass to open the eastern gate.';
 }
 const random = (max) => Math.floor(Math.random() * max) + 1;
@@ -473,7 +486,8 @@ const enemyStatusCards = {
 const tutorialFinished = tutorial => !!(tutorial?.skipped || tutorial?.completed || tutorial?.overviewSeen);
 const towerFloorsAboveFirst = (floor = 1) => Math.max(0, floor - 1);
 const towerDamageMultiplier = floor => 1.05 ** towerFloorsAboveFirst(floor);
-const towerHealthGoldMultiplier = floor => 1.25 ** towerFloorsAboveFirst(floor);
+const towerGoldMultiplier = floor => 1.25 ** towerFloorsAboveFirst(floor);
+const towerHealthMultiplier = floor => 1.75 ** towerFloorsAboveFirst(floor);
 function rollEnemyMove(power, type, area, postTutorial = false, towerFloor = 1, routeScale) {
   const pool = uniqueEnemyMoves[type] || enemyMoves;
   const move = pool[Math.floor(Math.random() * pool.length)];
@@ -681,6 +695,7 @@ function ResidentPortrait({ name }) {
   </span> : null;
 }
 function NpcEye({ x, playerX, facing = 'right', brow = '#513b32', playerMoving = false, busy = false, playerFacing, renderFace, onSpeak }) {
+  const { setTimeout, clearTimeout, setInterval, clearInterval } = useContext(PlayTimers);
   const noticeRange = renderFace ? CAMP_NOTICE_RANGE : 5;
   const greetingDelay = renderFace ? 3000 : 5000;
   const near = Math.abs(playerX - x) <= noticeRange;
@@ -718,7 +733,9 @@ function HeldArms({ kind, left, material }) {
       {kind === 'blacksmith-hammer' ? <CombatSprite {...smithHammer} className={kind} /> : <span className={kind} />}</span>
   </span>;
 }
-function EnemyFigure({ type = 'goblin', left = false }) {
+function EnemyFigure({ type = 'goblin', left = false, passGuardian = false }) {
+  const boss = bossByType[type];
+  if (type === 'wolf_pup') return <span className="enemy-figure enemy-pup" aria-hidden="true"><CombatSprite {...moonPupSprite} className="expedition-boss-sprite" /></span>;
   const towerFigure = towerFigures[type];
   if (towerFigure) return <span className={`enemy-figure${left ? ' enemy-figure-left' : ''}`} aria-hidden="true">
     <svg className="tower-enemy-sprite" data-tower-sprite={type} viewBox="0 0 32 40" shapeRendering="crispEdges">
@@ -727,14 +744,19 @@ function EnemyFigure({ type = 'goblin', left = false }) {
       </g>)}
     </svg>
   </span>;
-  const identity = Math.max(0, Object.keys(enemyPersonalities).indexOf(type));
-  return <span className={`enemy-figure ${left ? 'enemy-figure-left' : ''}`} aria-hidden="true">
-    <span className="pixel-head" data-enemy-type={type}>
+  const model = boss?.baseFigure ?? type;
+  const equipment = bossEquipment[passGuardian ? 'pass_guardian' : type];
+  const crowned = type === 'goblin_king';
+  const identity = Math.max(0, Object.keys(enemyPersonalities).indexOf(model));
+  return <span className={`enemy-figure ${left ? 'enemy-figure-left' : ''} ${boss || passGuardian ? 'equipped-boss-figure' : ''} ${crowned ? 'goblin-king-figure' : ''}`}
+    style={boss ? { '--enemy-color': enemyColors[model], '--npc-skin': enemyColors[model] } : undefined} aria-hidden="true">
+    <span className="pixel-head" data-enemy-type={model}>
       <span className="enemy-ears" />
       <span className="enemy-eyes" style={{ '--eye-width': `${3 + identity % 3}px`, '--eye-tilt': `${identity % 2 ? -8 : 0}deg`, animationDelay: `${-identity * .37}s`, '--squint-delay': `${-identity * .61}s` }} />
       <span className="enemy-feature" />
+      {equipment && type !== 'moon_wolf' && <CombatSprite {...equipment} className={crowned ? 'goblin-king-crown' : `boss-equipment ${passGuardian ? 'pass_guardian' : type}-equipment`} />}
     </span>
-    <span className="pixel-body" data-enemy-type={type} />
+    <span className="pixel-body" data-enemy-type={model}>{type === 'moon_wolf' && <CombatSprite {...equipment} className="boss-equipment moon_wolf-equipment" />}</span>
     <span className="character-arm arm-back" aria-hidden="true" />
     <span className="character-arm arm-front" aria-hidden="true" />
     <span className="pixel-legs" />
@@ -763,11 +785,29 @@ function PixelGlyph({ symbol, size = 20 }) {
   return <canvas className="pixel-glyph" ref={ref} width={size} height={size} aria-hidden="true" />;
 }
 const towerMoveId = move => legacyTowerAttackIds[move?.id] || move?.id;
+const legacyKingCardIds = {
+  goblin_king: 'goblin_king_cleave',
+  summon: 'goblin_king_call',
+  sacrifice: 'goblin_king_sacrifice',
+};
+const caveMoveId = move => legacyKingCardIds[move?.id] || move?.id;
+function caveEnemyMove(move, appearance) {
+  if (move?.id === 'minion-bite' && appearance?.type === 'goblin') return { ...move, id: 'goblin_minion_jab' };
+  const blockId = `${appearance?.type}_block`;
+  if (move?.id === 'enemy-block' && appearance?.area === 'field' && goblinCavesAttackArt[blockId]) return { ...move, id: blockId };
+  return move;
+}
+function EnemyIconLayers({ art }) {
+  return art.map(([color, path], index) => <path key={index} fill={color} d={path} />);
+}
 function EnemyMoveIcon({ move }) {
-  const art = goblinCavesAttackArt[move.id] || towerAttackArt[towerMoveId(move)];
-  if (art) return <svg viewBox="0 0 18 18" shapeRendering="crispEdges" aria-hidden="true">
-    {art.map(([color, path], index) => <path key={index} fill={color} d={path} />)}
+  const caveId = caveMoveId(move);
+  const caveArt = goblinCavesAttackArt[caveId];
+  const art = caveArt || towerAttackArt[towerMoveId(move)];
+  if (art) return <svg viewBox="0 0 18 18" shapeRendering="crispEdges" aria-hidden="true" data-cave-card-art={caveArt ? caveId : undefined}>
+    <EnemyIconLayers art={art} />
   </svg>;
+  if (move.bossAbility && move.icon) return <PixelGlyph symbol={move.icon} />;
   if (move.guard) return <CombatSprite {...combatCardSprites.blk} className="combat-card-sprite" />;
   if (move.status) return <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill={playerStatusTypes[move.status.kind].color} d={move.iconPath} /></svg>;
   if (move.pixelAttack) return <svg viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true"><path fill={`hsl(${move.species * 47 % 360}, 45%, 48%)`} d={['M4 19h4v-4h4v-4h4V7h4V2h-5v4h-4v4H7v4H4z','M4 5h16v4h-3v7h-3v6h-4v-6H7V9H4z','M2 4h3v8H2zm7-2h3v13H9zm7 2h3v8h-3zM5 15h12v5H5z'][move.variant]} /><path fill="#fff0c1" d={`M${3 + move.species % 7} 7h2v2h-2zm8 4h2v2h-2z`} /><path fill="#594132" d="M6 19h6v3H6z" /></svg>;
@@ -776,7 +816,7 @@ function EnemyMoveIcon({ move }) {
 function EnemyCard({ move }) {
   const status = move.status;
   const effect = status?.kind === 'weaken' ? `−${status.amount}% attack` : status?.kind === 'frostbite' ? `−${status.amount} energy` : status ? `${status.amount} ${status.kind} damage/turn` : '';
-  const description = move.guard ? `Gain ${move.guard} block next turn` : status ? `${effect} · ${status.turns} turns` : move.hits > 1 ? `${move.damage} damage × ${move.hits}` : `Deal ${move.damage} damage`;
+  const description = move.bossAbility === 'howl' ? `Two attacks · ${move.damage} each` : move.bossAbility === 'summon' ? 'Summon a goblin' : move.bossAbility === 'sacrifice' ? 'Drain half a minion’s HP' : move.guard ? `Gain ${move.guard} block next turn` : status ? `${effect} · ${status.turns} turns` : move.hits > 1 ? `${move.damage} damage × ${move.hits}` : `Deal ${move.damage} damage`;
   const compact = description.split(/\s+/).filter(word => /\w/.test(word)).length > 2;
   return <><span className="enemy-card-mark">{move.guard ? '◆' : status ? '✦' : '☠'}</span><span className="card-title">{move.name}</span><span className="card-art"><EnemyMoveIcon move={move} /></span><span className={`card-description${compact ? ' enemy-description-compact' : ''}`}>{description}</span></>;
 }
@@ -812,18 +852,35 @@ function BattleCardFlight({ origin, target, className, children }) {
     <div className={`card deck-card ${className}`}>{children}</div>
   </div>;
 }
+function CaveMoveImpact({ id }) {
+  const { color, frames } = goblinCavesAttackEffects[id];
+  return <svg className="cave-move-impact" viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true" data-cave-effect={id}>
+    {frames.map(([x, y, size, trail], index) => <g className="cave-move-frame" key={index}>
+      <path fill={color} d={trail} />
+      <svg x={x} y={y} width={size} height={size} viewBox="0 0 18 18">
+        <EnemyIconLayers art={goblinCavesAttackArt[id]} />
+      </svg>
+    </g>)}
+  </svg>;
+}
 function EnemyAttackAnimation({ move, hit = 0, enemyIndex = 0 }) {
   const statusKind = move.status?.kind;
+  const caveId = caveMoveId(move);
+  const caveEffect = goblinCavesAttackEffects[caveId];
+  const genericImpact = hit > 0 && !caveEffect;
   const hasTowerEffect = !!towerAttackEffects[towerMoveId(move)];
+  const enemySelector = `[data-enemy-index="${enemyIndex}"]`;
+  const target = move.guard ? `${enemySelector} .health-track` : caveEffect?.target === 'caster' ? `${enemySelector} .enemy-character` : playerBodySelector;
   return <div className="enemy-combat-cue" role="status" aria-label={`Enemy uses ${move.name}`}>
-    {!hit && <BattleCardFlight origin={`[data-enemy-index="${enemyIndex}"] .group-intent-card`} target={move.guard ? `[data-enemy-index="${enemyIndex}"] .health-track` : playerBodySelector} className="enemy-attack-card">
+    {!hit && <BattleCardFlight origin={`${enemySelector} .group-intent-card`} target={target} className="enemy-attack-card">
       <EnemyCard move={move} />
     </BattleCardFlight>}
-    {hit > 0 && statusKind && <span className="enemy-status-impact" style={{ '--status-color': playerStatusTypes[statusKind].color }} aria-hidden="true">
+    {hit > 0 && caveEffect?.target === 'player' && <CaveMoveImpact key={`${caveId}-${hit}`} id={caveId} />}
+    {genericImpact && statusKind && <span className="enemy-status-impact" style={{ '--status-color': playerStatusTypes[statusKind].color }} aria-hidden="true">
       {!hasTowerEffect && <i className="enemy-status-flash" />}
       {statusImpactDirections.map(([x, y]) => <i key={x} className="enemy-status-spark" style={{ '--spark-x': `${x}px`, '--spark-y': `${y}px` }} />)}
     </span>}
-    {hit > 0 && !statusKind && !hasTowerEffect && <span key={hit} className="enemy-attack-hit-effect" aria-hidden="true">✦</span>}
+    {genericImpact && !statusKind && !hasTowerEffect && <span key={hit} className="enemy-attack-hit-effect" aria-hidden="true">✦</span>}
   </div>;
 }
 function PlayerCardFlight({ game, card, origin, replayDamage }) {
@@ -885,7 +942,7 @@ function sellAllVendorItems(game, vendor) {
   return value ? { ...game, gold: game.gold + value, backpack } : game;
 }
 const chestGoldReward = (game, chest) => {
-  const multiplier = chest.id === 'route-boss-reward' ? 2.5 : chest.id === 'tower-reward' ? towerHealthGoldMultiplier(game.worldAreas?.tower?.floor) : 1;
+  const multiplier = chest.id === 'route-boss-reward' ? 2.5 : chest.id === 'tower-reward' ? towerGoldMultiplier(game.worldAreas?.tower?.floor) : 1;
   return Math.round(chest.gold * multiplier * (1 + .1 * Math.max(0, (game.skills?.gold || 0) - 1)));
 };
 function rollChestOre(game, egg, random = Math.random) {
@@ -942,7 +999,8 @@ function claimRoomChest(game, area, id, egg, cards = [], ore = null) {
   if (!chest || chest.opened || game.pendingChestCards?.length || (offersChestCards(chest) && cards.length !== 3) || enemiesGuarding(chest, visibleAreaEnemies(game.worldAreas?.[area]), area)) return game;
   const awarded = awardChest(game, chest, egg, ore);
   const route = id === 'route-boss-reward' && routeArea(game.route) === area
-    ? { ...game.route, revealed: Math.max(game.route.revealed, game.route.index + 2) }
+    ? { ...game.route, revealed: Math.max(game.route.revealed, game.route.index + 2),
+      shards: [...new Set([...routeShards(game.route), area])] }
     : game.route;
   const chests = stored.chests.map(item => item.id === id ? { ...item, opened: true } : item);
   return { ...markCardsSeen(awarded, cards), route, pendingChestCards: cards, pendingChestGold: cards.length ? chestGoldReward(game, chest) : 0,
@@ -1013,8 +1071,13 @@ function completeRockyRescue(game, room) {
     level, power: Math.max(level, game.power || 0), maxHealth, health: last ? maxHealth : game.health,
     xp: level > game.level ? 0 : game.xp,
     skillPoints: level > game.level ? Math.max(2, game.skillPoints || 0) : game.skillPoints,
-    tutorial: { ...game.tutorial, rescueLesson: undefined, rockyRoom: room + 1, ...(last && { completed: true, overviewSeen: true }) },
+    tutorial: { ...game.tutorial, rescueLesson: undefined, rockyRoom: room + 1, ...(last && { briefingPending: true }) },
     worldAreas: { ...game.worldAreas, cave: last ? game.worldAreas.cave : createRockyRoom(room + 1) } };
+}
+function finishExpeditionBriefing(game) {
+  if (!game.tutorial?.briefingPending) return game;
+  return { ...game, tutorial: { ...game.tutorial,
+    briefingPending: false, completed: true, overviewSeen: true, riftKey: true } };
 }
 function createTowerFloor(floor = 1, playerLevel = 1) {
   const base = createEnemies('tower', playerLevel);
@@ -1024,27 +1087,22 @@ function createTowerFloor(floor = 1, playerLevel = 1) {
 function towerFloorCleared(area) {
   return !!area?.towerFloorVersion && roomCleared(area);
 }
-const routeBossNames = { field: 'Goblin Chieftain', desert: 'Dune Tyrant', peaks: 'Frostfang Yeti', forest: 'Ancient Moss Golem', tower: 'Tower Warden' };
 function createRouteRoom(route, playerLevel) {
   const area = routeArea(route), room = route.room;
-  const tower = area === 'tower';
   const level = 1 + route.index * AREA_ROOMS + room - 1;
-  if (room === routeRoomCount(area)) {
-    const types = typesByArea[area];
-    const boss = tower ? types[1] : area === 'field' ? types[0] : types[2];
-    const guards = [...types].map((type, index) => ({
-      ...type, name: type.name, id: `boss-guard-${index}`, elite: false,
-      color: enemyColors[type.type], level: Math.max(1, level - 1),
-    }));
-    const roster = [{
-      ...boss, id: 'boss', name: routeBossNames[area], boss: true, elite: true,
-      scale: Math.max(1.45, boss.scale), color: enemyColors[boss.type],
-      guards, level: level + 1, x: 61, spawnX: 61, direction: -1,
-    }];
-    return { roster, defeatedUntil: {}, rosterVersion: 2, routeRoom: room, ...(tower && { towerFloorVersion: 1, floor: room }) };
+  const boss = expeditionBosses[area];
+  if (boss && room === AREA_ROOMS) {
+    const { type, name, color } = boss;
+    const roster = [{ id: 'boss', type, name, color, boss: true, elite: true, scale: boss.worldScale ?? 1.85,
+      level: level + 1, x: 61, spawnX: 61, direction: -1 }];
+    return { roster, defeatedUntil: {}, rosterVersion: 3, routeRoom: room };
   }
-  const roomState = tower ? createTowerFloor(room, playerLevel) : { roster: createEnemies(area, playerLevel).slice(0, room + 2), defeatedUntil: {}, rosterVersion: 2 };
-  return { ...roomState, routeRoom: room, roster: roomState.roster.map(enemy => ({ ...enemy, elite: false, level })) };
+  const roomState = area === 'tower' ? createTowerFloor(room, playerLevel)
+    : { roster: createEnemies(area, playerLevel).slice(0, room + 1), defeatedUntil: {}, rosterVersion: 3 };
+  return { ...roomState, rosterVersion: 3, routeRoom: room, roster: roomState.roster.slice(0, 3).map((enemy, index) => {
+    const x = 28 + 25 * index;
+    return { ...enemy, elite: false, level, x, spawnX: x, soloEncounter: true };
+  }) };
 }
 function createRouteChestArea(route) {
   const area = routeArea(route);
@@ -1069,7 +1127,7 @@ function routeExitReady(game) {
   if (!area || game.route.won || room?.routeRoom !== game.route.room || !roomCleared(room)) return false;
   if (game.pendingChestCards?.length) return false;
   const reward = game.chestAreas?.[area]?.chests.find(isRoomRewardChest);
-  return reward ? reward.opened : area !== 'tower' && game.route.room < AREA_ROOMS;
+  return reward ? reward.opened : area === 'tower' ? game.route.room === TOWER_FLOORS : game.route.room < AREA_ROOMS;
 }
 function expandAreaRoster(areaId, area, playerLevel) {
   if (!area || areaId === 'cave') return area;
@@ -1321,7 +1379,7 @@ const petEnemyMultiplier = game => Math.max(0, 1 - (activePet(game)?.weakenPerce
 function petCue(type, amount, sequence = 0) { return { type, amount, sequence, block: type === 'block' ? amount : 0, attack: type === 'attack' || type === 'drain' ? amount : 0 }; }
 function applyPetTurnCue(game, cue) {
   if (!cue) return game;
-  if (cue.type === 'block') return { ...game, block: game.block + cue.amount };
+  if (cue.type === 'block') return applyPharaohBlockCurse({ ...game, block: game.block + cue.amount }, game.block);
   if (cue.type === 'heal') return { ...game, health: Math.min(game.maxHealth, game.health + cue.amount) };
   if (cue.type === 'gold') return { ...game, gold: game.gold + cue.amount };
   if (cue.type === 'energy') return { ...game, energy: game.energy + cue.amount };
@@ -1364,14 +1422,21 @@ function startPlayerTurn(game) {
   }
   game = { ...game, petExtraHand: 0, block: game.block + (game.beastBlock || 0), health: Math.min(game.maxHealth, game.health + healed) };
   if (cues.length) return { ...game, phase: 'pet-block', petCue: { ...cues[0], sequence: (game.petCue?.sequence || 0) + 1 }, petCueQueue: cues.slice(1) };
-  return drawCards({ ...game, phase: 'player', petCue: null, petCueQueue: [] }, handLimit(game));
+  return drawBattleHand(game);
 }
 function finishPetBlock(game) {
   if (game.phase !== 'pet-block' || game.result) return game;
   game = applyPetTurnCue(game, game.petCue);
+  if (game.result) return game;
   const [next, ...rest] = game.petCueQueue || [];
   if (next) return { ...game, petCue: { ...next, sequence: (game.petCue?.sequence || 0) + 1 }, petCueQueue: rest };
-  return drawCards({ ...game, phase: 'player', petCue: null, petCueQueue: [] }, handLimit(game));
+  return drawBattleHand(game);
+}
+function drawBattleHand(game) {
+  const livingBosses = (game.battleEnemies || []).filter(enemy => enemy.enemyHealth > 0).map(enemy => enemy.enemyAppearance.type);
+  const result = drawCards({ ...game, phase: 'player', petCue: null, petCueQueue: [] },
+    Math.max(1, handLimit(game) - Number(livingBosses.includes('sand_pharaoh'))));
+  return { ...result, frozenCardId: livingBosses.includes('frost_giant') ? result.hand[0]?.id : null };
 }
 function endPlayerTurn(game) {
   if (game.phase !== 'player' || game.result) return game;
@@ -1379,7 +1444,8 @@ function endPlayerTurn(game) {
 }
 function startPetAttack(game) {
   const status = game.playerStatus;
-  if (status?.turns > 0) game = { ...game, playerStatus: status.turns > 1 ? { ...status, turns: status.turns - 1 } : null };
+  if (status?.turns > 0) game = { ...game, playerStatus: status.keptThroughEnemyTurn
+    ? { ...status, keptThroughEnemyTurn: false } : status.turns > 1 ? { ...status, turns: status.turns - 1 } : null };
   const cues = [];
   for (const { pet, slot } of equippedPets(game)) {
     if (pet.attack > 0) cues.push({ ...petCue('attack', pet.attack), slot });
@@ -1856,7 +1922,7 @@ function questReady(game) {
   return activeQuests(game).some(quest => questProgressValue(game, quest) >= quest.target);
 }
 const merchantNewsKind = game => game.tutorial?.bought && !game.tutorial?.rescueBriefed && !game.tutorial?.completed && !game.tutorial?.skipped ? 'rescue' : null;
-const merchantHasNews = game => !!merchantNewsKind(game);
+const merchantHasNews = game => !!(game.tutorial?.briefingPending || merchantNewsKind(game));
 function QuestButton({ game, open }) {
   return <button className="inventory-control quest-button" onClick={open} aria-label="Open quests"><span className="control-label">Quests</span><span className="control-icon"><svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#604433" d="M3 1h10v2h1v11h-2v1H2v-2H1V2h2z"/><path fill="#e6ca91" d="M3 2h9v11H3z"/><path fill="#a7794b" d="M5 5h5v1H5zm0 3h5v1H5zm0 3h3v1H5z"/></svg></span>{questReady(game) && <span className="quest-button-ready" aria-label="Quest reward ready">!</span>}</button>;
 }
@@ -2031,9 +2097,9 @@ function encounterEnemyCount(game, available, nearbyCompanions = 0) {
     : (roll < .15 ? 1 : roll < .6 ? 2 : 3);
   return Math.min(available, cap, Math.max(rolledCount, 1 + nearbyCompanions));
 }
-function makeEnemyStats(level, type, area, postTutorial = false, towerFloor = 1, routeScale) {
+function makeEnemyStats(level, type, area, postTutorial = false, towerFloor = 1, routeScale, healthScale = routeScale) {
   if (routeScale != null) {
-    const enemyMaxHealth = Math.ceil((18 + Math.floor(Math.random() * 5)) * routeScale);
+    const enemyMaxHealth = Math.ceil((18 + Math.floor(Math.random() * 5)) * healthScale);
     const enemyPower = 4 + Math.floor(Math.random() * 3);
     return { enemyMaxHealth, enemyHealth: enemyMaxHealth, enemyPower, enemyMove: rollEnemyMove(enemyPower, type, area, postTutorial, towerFloor, routeScale) };
   }
@@ -2041,7 +2107,7 @@ function makeEnemyStats(level, type, area, postTutorial = false, towerFloor = 1,
   const statLevel = area === 'tower' ? Math.max(1, level - towerFloorsAboveFirst(towerFloor)) : level;
   const baseHealth = Math.ceil((statLevel === 1 ? 48 + Math.floor(Math.random() * 13) : 80 + statLevel * 15 + Math.floor(Math.random() * 21)) / 2);
   const areaHealth = area === 'field' ? Math.ceil(baseHealth / 2) : area === 'cave' ? Math.ceil(baseHealth * .75) : ['desert', 'peaks', 'forest'].includes(area) ? Math.ceil(baseHealth * .6) : baseHealth;
-  const healthMultiplier = area === 'tower' ? towerHealthGoldMultiplier(towerFloor) : area === 'field' && postTutorial ? 1.5 : 1;
+  const healthMultiplier = area === 'tower' ? towerHealthMultiplier(towerFloor) : area === 'field' && postTutorial ? 1.5 : 1;
   const enemyMaxHealth = Math.ceil(areaHealth * healthMultiplier);
   const basePower = statLevel === 1 ? 3 + Math.floor(Math.random() * 3) : 6 + statLevel * 2 + Math.floor(Math.random() * 5);
   const enemyPower = area === 'cave' ? Math.max(1, Math.ceil(basePower * .75)) : basePower;
@@ -2187,9 +2253,10 @@ function settleSoloDefeat(game) {
   return { ...awarded.game, soloDefeatLoot: awarded.loot };
 }
 function finishBattleVictory(game) {
-  const wonRoute = routeArea(game.route) === 'tower' && game.enemyAppearance?.area === 'tower'
-    && game.route.room === TOWER_FLOORS && roomCleared(game.worldAreas?.tower);
-  return { ...game, route: wonRoute ? { ...game.route, won: true } : game.route,
+  const area = game.enemyAppearance?.area;
+  const shard = expeditionBosses[area] && game.battleEnemies?.some(enemy => enemy.enemyAppearance?.boss && enemy.enemyHealth <= 0);
+  const route = shard && game.route ? { ...game.route, shards: [...new Set([...routeShards(game.route), area])] } : game.route;
+  return { ...game, route,
     result: 'You win!', phase: 'finished', rewardStage: 0, rewardXpIndex: 0 };
 }
 function awardVictory(game) {
@@ -2257,7 +2324,7 @@ const lockCardCost = (card, game) => card.role === 'tempest' && card.castEnergy 
 const oncePerBattleCards = new Set(['shadow_duo', 'beast_tails', 'mist_step', 'moonwell_sip']);
 const battleCardUsed = (game, card) => (card.role === 'shadow_duo' && game.shadowUsed)
   || (card.role === 'beast_tails' && game.beastUsed) || game.usedBattleCards?.includes(card.role);
-const canPlayBattleCard = (game, card) => game.energy >= cardCost(card, game) && !battleCardUsed(game, card);
+const canPlayBattleCard = (game, card) => (!game.frozenCardId || card.id !== game.frozenCardId) && game.energy >= cardCost(card, game) && !battleCardUsed(game, card);
 const emberJabBurn = 2;
 const thornWardPoison = 3;
 const thornLashBleed = .25;
@@ -2461,12 +2528,13 @@ function resolveSingleEnemyTurn(previous) {
     if (next.enemyHealth <= 0) return previous.groupDeferred ? { ...next, playerDamage: 0, phase: 'impact', enemyAttackStep: 0, enemyAttackLanded: 0 } : awardVictory(next);
     if (previous.stunTurns > 0) return { ...next, stunTurns: previous.stunTurns - 1, weakTurns: Math.max(0, (previous.weakTurns || 0) - 1), block: previous.groupDeferred ? previous.block : previous.stoneSkinBlock || 0, parry: 0, playerDamage: 0, phase: 'impact', enemyAttackStep: 0, enemyAttackLanded: 0 };
   }
-  const intent = previous.enemyMove;
+  const intent = caveEnemyMove(previous.enemyMove, previous.enemyAppearance);
+  if (intent.bossAbility && !intent.damage) return { ...next, phase: 'impact', enemyAttackStep: 0, enemyAttackLanded: 1, playerDamage: 0, playerImpact: null };
   if (intent.guard) {
-    return { ...next, enemyPendingBlock: cappedEnemyBlock(intent.guard), weakTurns: Math.max(0, (next.weakTurns || 0) - 1), block: previous.groupDeferred ? next.block : next.stoneSkinBlock || 0, parry: 0, playerDamage: 0, phase: 'impact', enemyAttackStep: 0, enemyAttackLanded: 0 };
+    return { ...next, enemyMove: intent, enemyPendingBlock: cappedEnemyBlock(intent.guard), weakTurns: Math.max(0, (next.weakTurns || 0) - 1), block: previous.groupDeferred ? next.block : next.stoneSkinBlock || 0, parry: 0, playerDamage: 0, playerImpact: null, phase: 'impact', enemyAttackStep: 0, enemyAttackLanded: goblinCavesAttackEffects[caveMoveId(intent)] ? 1 : 0 };
   }
   if (intent.status && !next.playerStatus?.turns) {
-    return { ...next, playerStatus: intent.status, weakTurns: Math.max(0, (next.weakTurns || 0) - 1), block: previous.groupDeferred ? next.block : next.stoneSkinBlock || 0, playerDamage: 0, phase: 'impact', enemyAttackStep: 0, enemyAttackLanded: 1 };
+    return { ...next, playerStatus: intent.status, playerImpact: null, weakTurns: Math.max(0, (next.weakTurns || 0) - 1), block: previous.groupDeferred ? next.block : next.stoneSkinBlock || 0, playerDamage: 0, phase: 'impact', enemyAttackStep: 0, enemyAttackLanded: 1 };
   }
   const move = intent.status ? intent.fallback : intent;
   const hits = Math.max(1, move.hits || 1);
@@ -2520,11 +2588,12 @@ function settleFallenEnemies(game) {
   let current = game;
   const battleEnemies = game.battleEnemies.map(enemy => {
     if (enemy.defeatLoot || enemy.enemyHealth > 0) return enemy;
+    if (enemy.enemyAppearance?.summoned) return { ...enemy, defeatLoot: { style: 'vapor' } };
     const awarded = awardEnemyDefeat(current, enemy.enemyAppearance);
     current = awarded.game;
     return { ...enemy, defeatLoot: awarded.loot };
   });
-  return current === game ? game : { ...current, battleEnemies };
+  return triggerMoonPack(battleEnemies.some((enemy, index) => enemy !== game.battleEnemies[index]) ? { ...current, battleEnemies } : game);
 }
 function awardGroupVictory(game) {
   const settled = settleFallenEnemies(game);
@@ -2559,6 +2628,20 @@ function growSoulreap(game, card, kills) {
   return { ...game, cards: update(game.cards), hand: update(game.hand), draw: update(game.draw), discard: update(game.discard) };
 }
 function resolveBattleCard(previous, card, replay = null) {
+  const next = resolveBattleCardEffects(previous, card, replay);
+  return applyPharaohBlockCurse(next, previous.block);
+}
+function applyPharaohBlockCurse(next, previousBlock) {
+  const pharaoh = next.battleEnemies?.find(enemy => enemy.enemyAppearance?.type === 'sand_pharaoh' && enemy.enemyHealth > 0);
+  if (!pharaoh || next.result || next.block <= previousBlock) return next;
+  const damage = Math.max(1, Math.round(3 * (pharaoh.enemyAppearance.routeScale || 1)));
+  const health = Math.max(0, next.health - damage);
+  const cursed = { ...next, health, playerDamage: damage, playerHit: next.playerHit + 1,
+    playerStatus: { kind: 'poison', turns: 1, amount: damage, keptThroughEnemyTurn: true },
+    bossEffect: 'curse', bossEffectTick: (next.bossEffectTick || 0) + 1 };
+  return health ? cursed : defeatPlayer(cursed);
+}
+function resolveBattleCardEffects(previous, card, replay) {
   card = lockCardCost(card, previous);
   if (!previous.battleEnemies?.length) {
     const hit = resolveSingleBattleCard(previous, card, replay);
@@ -2584,20 +2667,65 @@ function resolveBattleCard(previous, card, replay = null) {
   const next = projectEnemy({ ...current, groupDeferred: false, battleEnemies: enemies, targetEnemy: selected }, enemies[selected]);
   return replay ? next : queueShadowCard(previous, next, card);
 }
+function bossMinions(game, type, count) {
+  const round = game.bossRound || 1;
+  return Array.from({ length: count }, (_, index) => {
+    const health = type === 'wolf_pup' ? 5 : 9;
+    const id = `${type}-${round}-${index}`;
+    return { enemyAppearance: { id, type, level: Math.max(1, game.level - 1), name: type === 'wolf_pup' ? 'Moon Pup' : 'Goblin Minion', summoned: true },
+      enemyHealth: health, enemyMaxHealth: health, enemyPower: 2, enemyBlock: 0, enemyPendingBlock: 0,
+      enemyMove: { id: type === 'wolf_pup' ? 'minion-bite' : 'goblin_minion_jab', name: type === 'wolf_pup' ? 'Pup Bite' : 'Goblin Jab', icon: '👊', damage: 2 },
+      weakTurns: 0, stunTurns: 0, enemyHit: 0, enemyDamage: 0, burn: [], poison: [], lightning: [], bleed: [] };
+  });
+}
+function triggerMoonPack(game) {
+  if (game.moonPackCalled) return game;
+  const wolf = game.battleEnemies.find(enemy => enemy.enemyAppearance?.type === 'moon_wolf' && enemy.enemyHealth > 0 && enemy.enemyHealth < enemy.enemyMaxHealth / 2);
+  if (!wolf) return game;
+  return { ...game, moonPackCalled: true, bossEffect: 'pack', bossEffectTick: (game.bossEffectTick || 0) + 1,
+    battleEnemies: [...game.battleEnemies, ...bossMinions(game, 'wolf_pup', 6)] };
+}
+function applyBossEnemyAbility(game, index, ability) {
+  if (ability !== 'summon' && ability !== 'sacrifice') return game;
+  const enemies = [...game.battleEnemies];
+  if (ability === 'summon') {
+    const active = enemies.filter(enemy => enemy.enemyAppearance?.summoned && enemy.enemyHealth > 0).length;
+    if (active < 3) enemies.push(...bossMinions(game, 'goblin', 1));
+  } else {
+    const minion = enemies.findIndex(enemy => enemy.enemyAppearance?.summoned && enemy.enemyHealth > 0);
+    if (minion < 0) return game;
+    const health = enemies[minion].enemyHealth;
+    const drain = Math.ceil(health / 2);
+    enemies[minion] = { ...enemies[minion], enemyHealth: health - drain };
+    enemies[index] = { ...enemies[index], enemyHealth: Math.min(enemies[index].enemyMaxHealth, enemies[index].enemyHealth + drain) };
+  }
+  const next = { ...game, battleEnemies: enemies, bossEffect: ability, bossEffectTick: (game.bossEffectTick || 0) + 1 };
+  return projectEnemy(next, enemies[index]);
+}
 function resolveEnemyTurn(previous) {
   if (!previous.battleEnemies?.length) return resolveSingleEnemyTurn(previous);
   const index = nextLivingEnemy(previous.battleEnemies, previous.enemyTurnIndex || 0);
   if (index < 0) return { ...previous, phase: 'drawing', block: previous.stoneSkinBlock || 0 };
   const enemy = previous.battleEnemies[index];
   const result = resolveSingleEnemyTurn(projectEnemy({ ...previous, groupDeferred: true }, enemy));
-  const next = settleFallenEnemies({ ...result, groupDeferred: false, enemyTurnIndex: index,
-    battleEnemies: updateEnemy(previous.battleEnemies, index, result) });
+  const updated = { ...result, groupDeferred: false, enemyTurnIndex: index,
+    battleEnemies: updateEnemy(previous.battleEnemies, index, result) };
+  const next = settleFallenEnemies(result.enemyHealth > 0 && !enemy.stunTurns
+    ? applyBossEnemyAbility(updated, index, enemy.enemyMove?.bossAbility) : updated);
   if (next.health > 0 && nextLivingEnemy(next.battleEnemies) < 0 && !next.emberReturnDamage) return awardGroupVictory(next);
   return next;
 }
 function advanceEnemyQueue(game) {
   if (!game.battleEnemies?.length) return game.enemyHealth <= 0 ? awardVictory(game) : { ...game, phase: 'drawing', petCue: null, emberReturnDamage: 0 };
-  const next = nextLivingEnemy(game.battleEnemies, (game.enemyTurnIndex || 0) + 1);
+  const actingIndex = game.enemyTurnIndex || 0;
+  const acting = game.battleEnemies[actingIndex];
+  if (acting?.enemyHealth > 0 && acting.enemyMove?.bossAbility === 'howl' && game.enemyAttackLanded) {
+    const enemyMove = { ...acting.enemyMove, id: 'moon-fang', name: 'Moon Fang', bossAbility: 'fang' };
+    const battleEnemies = game.battleEnemies.map((enemy, index) => index === actingIndex ? { ...enemy, enemyMove } : enemy);
+    return projectEnemy({ ...game, battleEnemies, phase: 'enemy', enemyAttackStep: 0,
+      enemyAttackLanded: 0, emberReturnDamage: 0 }, battleEnemies[actingIndex]);
+  }
+  const next = nextLivingEnemy(game.battleEnemies, actingIndex + 1);
   if (next >= 0) return readyEnemyDefense(projectEnemy({ ...game, phase: 'enemy', enemyTurnIndex: next, enemyAttackStep: 0, enemyAttackLanded: 0, enemyDefenseReady: false, petCue: null, emberReturnDamage: 0 }, game.battleEnemies[next]));
   if (nextLivingEnemy(game.battleEnemies) < 0) return awardGroupVictory(game);
   const target = game.battleEnemies[game.targetEnemy]?.enemyHealth > 0 ? game.targetEnemy : nextLivingEnemy(game.battleEnemies);
@@ -2606,8 +2734,15 @@ function advanceEnemyQueue(game) {
 function planEnemyIntents(game, random = Math.random) {
   if (game.result) return game;
   const rollBlock = enemy => {
+    const type = enemy.enemyAppearance?.type;
+    if (bossByType[type]) {
+      const minions = game.battleEnemies.filter(item => item.enemyAppearance?.summoned && item.enemyHealth > 0).length;
+      return { ...enemy, enemyMove: expeditionBossMove(type, game.bossRound || 1, enemy.enemyPower,
+        enemy.enemyAppearance.routeScale ?? 1, minions, enemy.enemyHealth / enemy.enemyMaxHealth) };
+    }
+    if (enemy.enemyAppearance?.summoned) return enemy;
     if (enemy.enemyHealth <= 0 || enemy.enemyPendingBlock || random() >= .2) return enemy;
-    return { ...enemy, enemyMove: { id: 'enemy-block', name: 'Block', guard: ENEMY_BLOCK_AMOUNT } };
+    return { ...enemy, enemyMove: caveEnemyMove({ id: 'enemy-block', name: 'Block', guard: ENEMY_BLOCK_AMOUNT }, enemy.enemyAppearance) };
   };
   if (!game.battleEnemies?.length) return planEnemyStatuses(rollBlock(game), random);
   const enemies = game.battleEnemies.map(rollBlock);
@@ -2619,7 +2754,7 @@ function planEnemyStatuses(game, random = Math.random) {
   const candidates = group.filter(enemy => {
     const { type, area } = enemy.enemyAppearance || {};
     const card = enemyStatusCards[type];
-    return enemy.enemyHealth > 0 && !enemy.stunTurns && !enemy.enemyPendingBlock && !enemy.enemyMove?.guard && card && (card[1] !== 'frostbite' || area === 'peaks');
+    return !bossByType[type] && !enemy.enemyAppearance?.summoned && enemy.enemyHealth > 0 && !enemy.stunTurns && !enemy.enemyPendingBlock && !enemy.enemyMove?.guard && card && (card[1] !== 'frostbite' || area === 'peaks');
   });
   if (!candidates.length || random() >= .3) return game;
   const caster = candidates[Math.floor(random() * candidates.length)];
@@ -2635,7 +2770,9 @@ function planEnemyStatuses(game, random = Math.random) {
 }
 function refreshGroupIntents(game) {
   if (game.result) return game;
+  game = { ...game, bossRound: (game.bossRound || 1) + 1 };
   const roll = enemy => {
+    if (enemy.enemyAppearance?.summoned || bossByType[enemy.enemyAppearance?.type]) return enemy;
     const { type, area, towerFloor, routeScale } = enemy.enemyAppearance || {};
     return { ...enemy, enemyMove: rollEnemyMove(enemy.enemyPower, type, area, tutorialFinished(game.tutorial), towerFloor, routeScale), enemyPower: enemy.enemyPower + 1 };
   };
@@ -3171,7 +3308,7 @@ function BattlePlayerPortrait({ game, playingCard = null, hit = 0 }) {
   const impactStyle = impact?.dodged ? 'dodge' : impact?.brokeBlock ? 'break' : impact?.damage ? 'damage' : 'shield';
   return <div className="battle-portrait player-portrait" aria-hidden="true"><div key={`${game.playerHit}-${playingCard?.id || 'idle'}-${playingCard && cardHits(playingCard) > 1 ? hit : 0}`} className={`battle-player-motion ${playingCard && (attackCardRoles.has(playingCard.role)) ? 'player-attack-motion' : (game.phase === 'impact' || game.phase === 'enemy' && game.enemyAttackStep > 0) && game.playerDamage > 0 ? 'player-hurt-motion' : ''}`} style={playingCard && cardHits(playingCard) > 1 ? { animationDuration: `${hitInterval(hit, cardHits(playingCard))}ms` } : undefined}><div className="pixel-character player-character battle-player-model"><PlayerHeadAndBody game={game} /><PlayerArms game={game} /><PlayerLegs game={game} /></div></div>
     {!game.result && (casting || game.emberShield > 0) && <EmberShieldSprite key={casting ? playingCard.id : shieldKey} casting={casting} returning={returning} />}
-    {!game.result && ['enemy', 'impact'].includes(game.phase) && game.enemyAttackLanded > 0 && <EnemyAttackAnimation key={game.enemyTurnIndex || 0} enemyIndex={game.enemyTurnIndex || 0} move={game.enemyMove} hit={game.enemyAttackLanded} />}
+    {!game.result && ['enemy', 'impact'].includes(game.phase) && game.enemyAttackLanded > 0 && <EnemyAttackAnimation key={game.enemyTurnIndex || 0} enemyIndex={game.enemyTurnIndex || 0} move={caveEnemyMove(game.enemyMove, game.enemyAppearance)} hit={game.enemyAttackLanded} />}
     {towerHit && <TowerMoveImpact key={`${game.enemyTurnIndex}-${game.enemyAttackLanded}`} move={game.enemyMove} hit={game.enemyAttackLanded} />}
     {impact && <span key={`player-impact-${game.enemyTurnIndex}-${game.enemyAttackLanded}`} className={`player-impact-burst player-impact-${impactStyle}`} aria-hidden="true">
       <i /><i /><i /><i />
@@ -3210,8 +3347,8 @@ function EnemyDefeatEffects({ loot }) {
       }} />)}
     </span>
     <span className="enemy-defeat-loot" role="status">
-      <span className="defeat-gold"><span className="gold-coin" aria-hidden="true" />+{loot.gold} gold</span>
-      <span className="defeat-xp">+{loot.gained} XP</span>
+      {!!loot.gold && <span className="defeat-gold"><span className="gold-coin" aria-hidden="true" />+{loot.gold} gold</span>}
+      {!!loot.gained && <span className="defeat-xp">+{loot.gained} XP</span>}
       {loot.junk && <span><ItemIcon item={loot.junk} />{loot.junk.name}</span>}
       {loot.egg && <span><EggIcon egg={loot.egg} />{eggName(loot.egg)}</span>}
     </span>
@@ -3220,11 +3357,16 @@ function EnemyDefeatEffects({ loot }) {
 function BattleEnemies({ game, setGame, locked, playingCard = null, guideTarget = false, hit = 0, settledHits = {}, replayDamage = null, shadow = false }) {
   const enemies = game.battleEnemies?.length ? game.battleEnemies : [{ ...readEnemy(game), defeatLoot: game.soloDefeatLoot }];
   const presentAtStart = useRef(new Set(enemies.flatMap((enemy, index) => enemy.enemyHealth > 0 ? [enemy.enemyAppearance?.id ?? index] : [])));
-  return <section className={`battle-enemies ${enemies.length === 1 ? 'battle-single' : 'battle-group'}`} aria-label="Enemies">{enemies.map((enemy, index) => {
+  return <section className={`battle-enemies ${enemies.length > 4 ? 'battle-crowd' : ''} ${enemies.length === 1 ? 'battle-single' : 'battle-group'}`} aria-label="Enemies">{enemies.map((enemy, index) => {
     const appearance = enemy.enemyAppearance || {}, alive = enemy.enemyHealth > 0;
+    const passGuardian = appearance.area === 'cave' && appearance.type === 'golem' && appearance.elite;
     const selected = (game.targetEnemy || 0) === index;
     const acting = ['enemy', 'impact'].includes(game.phase) && (game.enemyTurnIndex || 0) === index;
-    const move = enemy.enemyMove;
+    const move = caveEnemyMove(enemy.enemyMove, appearance);
+    const impactId = caveMoveId(game.enemyMove);
+    const casterImpact = acting && !game.result && game.enemyAttackLanded > 0 && goblinCavesAttackEffects[impactId]?.target === 'caster';
+    const abilities = alive && bossByType[appearance.type]?.abilities;
+    const tooltipId = abilities ? `boss-abilities-${index}` : undefined;
     const preview = previewEnemyHit(game, enemy, playingCard, index, hit, replayDamage);
     const diedBeforeHit = hit > 0 && previewEnemyHit(game, enemy, playingCard, index, hit - 1, replayDamage)?.health === 0;
     const enemyKey = appearance.id ?? index;
@@ -3232,22 +3374,23 @@ function BattleEnemies({ game, setGame, locked, playingCard = null, guideTarget 
     const death = !alive && presentAtStart.current.has(enemyKey) ? enemy.defeatLoot : null;
     const underAttack = !!preview && !defeated;
     const showImpact = alive && !diedBeforeHit && playingCard && targetsEnemy(playingCard) && (selected || allEnemyRoles.has(playingCard.role));
-    return <button key={appearance.id ?? index} data-enemy-index={index} className={`battle-enemy ${selected ? 'is-targeted' : ''} ${acting ? 'is-acting' : ''} ${!alive ? 'is-defeated' : ''} ${appearance.elite ? 'is-elite' : ''}`} disabled={!alive || locked} aria-label={`${appearance.name || 'Enemy'}, level ${appearance.level || game.level}, ${enemy.enemyHealth} of ${enemy.enemyMaxHealth} health${selected ? ', selected target' : ''}`} aria-pressed={selected} onClick={() => setGame(previous => selectTutorialTarget(previous, index))}>
+    return <button key={appearance.id ?? index} data-enemy-index={index} className={`battle-enemy ${selected ? 'is-targeted' : ''} ${acting ? 'is-acting' : ''} ${!alive ? 'is-defeated' : ''} ${appearance.elite ? 'is-elite' : ''} ${appearance.boss || passGuardian ? 'is-route-boss' : ''}`} disabled={!alive || locked} aria-label={`${appearance.name || 'Enemy'}, level ${appearance.level || game.level}, ${enemy.enemyHealth} of ${enemy.enemyMaxHealth} health${selected ? ', selected target' : ''}`} aria-pressed={selected} aria-describedby={tooltipId} onClick={() => setGame(previous => selectTutorialTarget(previous, index))}>
       {guideTarget && alive && selected && <span className="tutorial-target-arrow" aria-hidden="true">▼</span>}
       {alive && <EnemyBattleLine type={appearance.type} />}
       <span className="target-marker">{defeated ? 'DEFEATED' : acting ? 'ACTING' : selected ? 'TARGET' : 'SELECT'}</span>
       <span className="battle-portrait enemy-portrait">
         {death && <EnemyDefeatEffects loot={death} />}
+        {casterImpact && <CaveMoveImpact key={`${impactId}-${game.enemyAttackLanded}`} id={impactId} />}
         {showImpact && <AttackHitEffects key={`${playingCard.id}-${hit}`} card={playingCard} hit={hit} shadow={shadow} fading={defeated && cardHits(playingCard) > 1} />}
         <span className={`enemy-death-pose ${alive ? '' : death ? `enemy-dying death-${death.style}` : 'enemy-gone'}`}>
-        <span className={`battle-enemy-motion ${acting && game.phase === 'enemy' && !enemy.stunTurns && !move?.guard ? 'enemy-attack-motion' : ''}`} aria-hidden="true">
+        <span className={`battle-enemy-motion ${acting && game.phase === 'enemy' && !enemy.stunTurns && !move?.guard && goblinCavesAttackEffects[caveMoveId(move)]?.target !== 'caster' ? 'enemy-attack-motion' : ''}`} aria-hidden="true">
           <span
             key={defeated ? 'defeated' : underAttack ? `${playingCard.id}-${hit}` : enemy.enemyHit || 0}
             className={`battle-enemy-reaction ${defeated && preview && !diedBeforeHit ? 'enemy-card-impact' : underAttack ? 'enemy-recoil-motion enemy-card-impact' : !defeated && enemy.enemyHit > 0 && settledHits[enemyKey] !== enemy.enemyHit ? 'enemy-hurt-motion' : ''}`}
             style={underAttack ? { animationDuration: `calc(${replayDamage !== null ? shadowCardHitInterval(playingCard) : hitInterval(hit, cardHits(playingCard))}ms * var(--fight-pace, 1))` } : undefined}
           >
-            <span className="pixel-character npc-character enemy-character" style={{ '--enemy-color': enemyColors[appearance.type] || '#69b44b', '--npc-skin': enemyColors[appearance.type] || '#69b44b' }}>
-              <EnemyFigure type={appearance.type} />
+            <span className="pixel-character npc-character enemy-character" style={{ '--boss-aura': passGuardian ? '#cbb082' : bossByType[appearance.type]?.color, '--enemy-color': enemyColors[appearance.type] || '#69b44b', '--npc-skin': enemyColors[appearance.type] || '#69b44b' }}>
+              <EnemyFigure type={appearance.type} passGuardian={passGuardian} />
               {alive && <EnemyStatusEffects enemy={enemy} />}
               {acting && game.emberReturnDamage > 0 && <span className="ember-return-sprite" aria-hidden="true"><i /><i /><i /></span>}
             </span>
@@ -3258,6 +3401,9 @@ function BattleEnemies({ game, setGame, locked, playingCard = null, guideTarget 
       <HealthBar label={`${appearance.name || 'Enemy'}${appearance.elite ? ' · Elite' : ''} · Lv ${appearance.level || game.level}`} health={preview ? preview.health : enemy.enemyHealth} enemy dangerous={(appearance.level || game.level) >= game.level + 2} hit={preview ? preview.hit : enemy.enemyHit} damage={preview ? preview.damage : enemy.enemyDamage} block={preview?.block ?? enemy.enemyBlock} suppressHit={preview ? !preview.damage : settledHits[enemyKey] === enemy.enemyHit} maxHealth={enemy.enemyMaxHealth || 100} />
       {alive && <span className="enemy-group-status">{enemy.stunTurns > 0 ? `Stunned · ${enemy.stunTurns}` : enemy.enemyPendingBlock ? 'Block next turn' : enemy.weakTurns > 0 ? `Weak · ${enemy.weakTurns}` : ''}{enemy.burn?.length ? ' 🔥' : ''}{enemy.poison?.length ? ' ☠' : ''}{enemy.bleed?.length ? ' · Bleeding' : ''}</span>}
       {alive && ['player', 'enemy', 'impact'].includes(game.phase) && (enemy.stunTurns > 0 ? <span className="group-intent">Skipping turn</span> : move && <span className={`card enemy-attack-card intent-card group-intent-card ${acting ? 'intent-spent' : ''} ${move.guard ? 'enemy-block-intent' : ''}`}><EnemyCard move={{ ...move, damage: Math.floor(move.damage * (enemy.weakTurns > 0 ? .75 : 1) * petEnemyMultiplier(game)) }} /></span>)}
+      {abilities && <span className="boss-ability-tooltip" id={tooltipId} role="tooltip">
+        {abilities.map(([name, description]) => <span key={name}><strong>{name}</strong> {description}</span>)}
+      </span>}
     </button>;
   })}</section>;
 }
@@ -3265,7 +3411,7 @@ const SAVE_KEY = 'grimdraw-save-v1';
 const AUTOSAVE_KEY = 'grimdraw-autosave-v1';
 function autosaveMilestoneState(game) {
   const ids = items => (items || []).map((item, index) => String(item?.instanceId ?? item?.id ?? `${item?.role || item?.name || item}-${index}`));
-  return { rescueProgress: `${rockyRoom(game)}:${!!game.tutorial?.rescueBriefed}:${game.tutorial?.rescueLesson || ''}`, routeProgress: game.route ? `${game.route.index}-${game.route.room}-${game.route.revealed}` : '', cardRemovalCount: game.cardRemovalCount || 0, cardRemovedThisVisit: !!game.cardRemovedThisVisit,
+  return { rescueProgress: `${rockyRoom(game)}:${!!game.tutorial?.rescueBriefed}:${game.tutorial?.rescueLesson || ''}:${!!game.tutorial?.riftKey}`, routeProgress: game.route ? `${game.route.index}-${game.route.room}-${game.route.revealed}` : '', cardRemovalCount: game.cardRemovalCount || 0, cardRemovedThisVisit: !!game.cardRemovedThisVisit,
     soulreapGrowth: (game.cards || []).filter(card => card.role === 'soulreap' && card.soulreapBonus).map(card => `${card.id}:${card.soulreapBonus}`).join(','), discovered: (game.collectedCardRoles || []).length, cards: ids(game.cards), pets: ids(game.pets), eggs: ids(game.eggs), pendingPack: ids(game.pendingPack), pendingEggPack: ids(game.pendingEggPack), backpackCount: (game.backpack || []).length, chests: game.questProgress?.chests || 0, reward: game.reward, rewardStage: game.rewardStage, result: game.result };
 }
 function isAutosaveMilestone(previous, current) {
@@ -3295,6 +3441,7 @@ function restoreRunState(saved, storage) {
   let ended;
   try { ended = JSON.parse(storage.getItem(endedRunKey(runId))); } catch { /* Older saves may have no run summary. */ }
   const activeArea = ['battle', 'encounter'].includes(saved.scene) ? game.enemyAppearance?.area : saved.scene;
+  if (game.route && !game.route.shards) game = { ...game, route: { ...game.route, shards: routeShards(game.route) } };
   if (!game.route) {
     const route = createExpedition(activeArea);
     if (ROUTE_AREAS.includes(activeArea)) {
@@ -3459,7 +3606,7 @@ function ChestReward({ reward, onFinish }) {
 }
 function InteractionPrompt({ visible, className, onClick, keyName, label, children }) {
   return <button className={`${className} interaction-prompt ${visible ? 'is-visible' : ''}`} disabled={!visible} tabIndex={visible ? 0 : -1}
-    aria-hidden={!visible} aria-label={label} onClick={onClick}><span className="prompt-key">{keyName}</span>{children && <> · {children}</>}</button>;
+    aria-hidden={!visible} aria-label={label} onClick={onClick}><span className="prompt-key">{keyName}</span>{children && <><span className="prompt-divider"> · </span>{children}</>}</button>;
 }
 function NpcPrompt({ visible, name, label, keyName, onClick }) {
   const labels = {
@@ -3473,6 +3620,7 @@ function NpcPrompt({ visible, name, label, keyName, onClick }) {
 const dialogueHighlights = /(A\s*\/\s*D|Shift|Space|ARROW(?:LEFT|RIGHT|UP|DOWN)|free|heal to full|good luck|\b[WSDETF]\b|\b(?:deck|cards?|merchant|campfire|slash|controls?|energy|block|enemy intent|battle|explore|attack|attacks|trade|equipment|eggs?|companion|upgrade|stronger|settings|save|load|autosave|slots?|chests?|pets?)\b)/g;
 const DialogueAudio = createContext(null);
 function useDialogueTyping(message, length, setLength, spoken = true) {
+  const { setTimeout, clearTimeout } = useContext(PlayTimers);
   const playSound = useContext(DialogueAudio);
   useEffect(() => {
     if (length >= message.length) return;
@@ -3499,15 +3647,15 @@ function HighlightedDialogue({ text, length = text.length }) {
     return index % 2 ? <mark className="dialogue-highlight" key={index}>{shown}</mark> : <React.Fragment key={index}>{shown}</React.Fragment>;
   });
 }
-function getTutorialStep({ game, scene, showDeck = false, menu = null, controls = defaultControls }) {
+function getTutorialStep({ game, scene, showDeck = false, menu = null, controls = defaultControls, phone = false }) {
   const t = game.tutorial || {};
-  if (t.skipped || t.overviewSeen || t.completed) return null;
+  if (t.skipped || t.overviewSeen || t.completed || t.briefingPending) return null;
   if (!t.deckOpened) return { id: 'deck-open', message: 'Let’s take a look at your cards. Open your deck to see what you can use.' };
   if (!t.deckClosed && !t.merchant) return { id: 'deck-close', message: showDeck ? 'These cards will help you attack and block in battle. Close your deck when you are ready.' : 'Let me show you your cards. Open your deck, then close it when you are ready.' };
-  if (!t.merchant) return { id: 'merchant', message: `I have cards you can buy for gold. Come take a look! Walk with ${keyLabel(controls.a)} / ${keyLabel(controls.d)}, hold ${keyLabel(controls.shift)} to sprint, and press ${keyLabel(controls.e)} near me.` };
+  if (!t.merchant) return { id: 'merchant', message: phone ? 'I have cards you can buy for gold. Use the arrows to walk over, then tap Shop.' : `I have cards you can buy for gold. Come take a look! Walk with ${keyLabel(controls.a)} / ${keyLabel(controls.d)}, hold ${keyLabel(controls.shift)} to sprint, and press ${keyLabel(controls.e)} near me.` };
   if (!t.bought) return { id: 'buy', message: 'Take my Slash card for free. It will help you in a fight.' };
   if (menu === 'Merchant') return { id: 'shop-close', message: 'Good choice! Close my shop when you are ready to head out.' };
-  if (!t.rescueBriefed) return { id: 'rescue-briefing', message: 'Talk to Pavel about his missing friends. Press T beside him.' };
+  if (!t.rescueBriefed) return { id: 'rescue-briefing', message: phone ? 'Tap Talk beside Pavel to ask about his missing friends.' : 'Talk to Pavel about his missing friends. Press T beside him.' };
   if (scene === 'base') return { id: 'explore', message: 'Head left into Rocky Pass to rescue Hal, Axel, and Tilly.' };
   if (game.result === 'You win!') return { id: 'rewards', message: 'The way is clear. Continue through Rocky Pass.' };
   if (scene === 'cave' && !t.played && !roomCleared(game.worldAreas?.cave)) return { id: 'enemy', message: 'Approach the enemy to start your first fight.' };
@@ -3560,8 +3708,41 @@ function DebugTesting({ game, setGame, openPicker }) {
     <div className="debug-grant-controls">
       {Object.entries(debugGrantLabels).map(([category, label]) => <button key={category} type="button"
         className="theme-toggle" onClick={() => openPicker(category)}>{label}</button>)}
+      <button type="button" className="theme-toggle" disabled={!!game.pendingChestCards?.length}
+        onClick={() => openPicker('room')}>Go to Room</button>
     </div>
   </section>;
+}
+function DebugRoomPicker({ onChoose, onClose }) {
+  const [area, setArea] = useState(ROUTE_AREAS[0]);
+  const [room, setRoom] = useState(1);
+  const count = area === 'cave' ? rockyRescues.length : area === 'base' ? 1 : routeRoomCount(area);
+  const roomLabel = area === 'tower' ? 'Floor' : 'Room';
+  return <div className="inventory-picker-backdrop debug-grant-backdrop" onClick={onClose}>
+    <form className="inventory-picker-panel debug-grant-picker debug-room-picker" role="dialog" aria-modal="true"
+      aria-labelledby="debug-room-title" onClick={event => event.stopPropagation()}
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}
+      onSubmit={event => { event.preventDefault(); onChoose(area, room); }}>
+      <div className="modal-heading">
+        <h2 id="debug-room-title">Go to Room</h2>
+        <button type="button" className="close-button" onClick={onClose} aria-label="Close room picker">×</button>
+      </div>
+      <label>Area
+        <select autoFocus value={area} className="theme-toggle" onChange={event => { setArea(event.target.value); setRoom(1); }}>
+          {['base', 'cave', ...ROUTE_AREAS, 'tower'].map(id => <option key={id} value={id}>{AREA_NAMES[id]}</option>)}
+        </select>
+      </label>
+      {area !== 'base' && <label>{roomLabel}
+        <select value={room} className="theme-toggle" onChange={event => setRoom(Number(event.target.value))}>
+          {Array.from({ length: count }, (_, index) => <option key={index} value={index + 1}>
+            {roomLabel} {index + 1}{index === AREA_ROOMS - 1 && ROUTE_AREAS.includes(area) ? ' · Boss' : ''}
+          </option>)}
+        </select>
+      </label>}
+      {area !== 'base' && <p>Starts the selected room with fresh enemies and chests.</p>}
+      <button type="submit" className="theme-toggle">Travel</button>
+    </form>
+  </div>;
 }
 function DebugGrantPicker({ category, game, onChoose, onClose }) {
   const [search, setSearch] = useState('');
@@ -3687,7 +3868,8 @@ function GuideDialogue({ message, inBattle, aboveDialogue = false, onContinue, c
   const [length, setLength] = useState(0);
   useDialogueTyping(message, length, setLength);
   useEffect(() => {
-    function handleClick() {
+    function handleClick(event) {
+      if (event.target.closest?.('.phone-rotate-backdrop')) return;
       if (length < message.length) { setLength(message.length); return; }
       if (canContinue) onContinue?.();
     }
@@ -3700,6 +3882,99 @@ function GuideDialogue({ message, inBattle, aboveDialogue = false, onContinue, c
     <span className="screen-reader-only" aria-live="polite">{message}</span>
     <span className="guide-continue">{length < message.length ? 'Click to show text' : canContinue ? 'Click anywhere to continue' : 'Complete this step to continue'}</span>
   </aside>;
+}
+const rockyBattleLessons = [
+  { target: '.battle-energy', line: 'That lightning number is your energy. Each card spends the amount in its top corner. Energy refills next turn.', clear: 'Nice work. A cheap card can leave you enough energy for a second move. Let’s find Hal.' },
+  { target: '.group-intent-card', line: 'Look at the card beneath each enemy. It shows what they plan to do next. If a big hit is coming, save some energy for Block.', clear: 'Reading their plans gave you the edge. Axel should be just ahead.' },
+  { target: '.battle-enemy .health-heading', line: 'The level beside each enemy’s name tells you how strong it is. Focus one down first so you have fewer attacks to deal with.', clear: 'That was the last guard. Get Tilly out, then meet me back at camp. There’s something you need to know.' },
+];
+function RockyBattleGuide({ lesson, cleared, onContinue }) {
+  const marker = useRef(null);
+  useLayoutEffect(() => {
+    if (cleared) return;
+    const update = () => {
+      const node = marker.current;
+      const main = node?.closest('main');
+      const target = main?.querySelector(lesson.target);
+      if (!target) return;
+      const frame = main.getBoundingClientRect();
+      const spot = target.getBoundingClientRect();
+      node.style.left = ((spot.left + spot.width / 2 - frame.left) / frame.width * 100) + '%';
+      node.style.top = ((spot.top - frame.top) / frame.height * 100) + '%';
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [cleared, lesson]);
+  return <>
+    {!cleared && <span className="rocky-lesson-arrow" ref={marker} aria-hidden="true">▼</span>}
+    <GuideDialogue message={cleared ? lesson.clear : lesson.line} inBattle canContinue onContinue={onContinue} />
+  </>;
+}
+
+const expeditionSlides = [
+  { id: 'sun', title: 'The Shadow Stole the Light', sound: 'finishingImpact',
+    line: 'Kage, the First Shadow, broke the sun into pieces and hid them across the land. That’s why the light hasn’t come back.' },
+  { id: 'camp', title: 'The campfire', sound: 'enterArea',
+    line: 'You woke up here at the fire. Hal, Axel, and Tilly survived the fall of the light too. We’ve kept the fire lit, but we can’t hold the darkness back forever. Camp is where you can heal, trade, and prepare.' },
+  { id: 'rooms', title: 'Areas and rooms', sound: 'enterArea',
+    line: 'The Goblin Caves, Desert, Frozen Peaks, and Whispering Forest each have three rooms. Clear the enemies, then look for a chest and the way onward. The third room is where the boss waits.' },
+  { id: 'shards', title: 'Four guarded shards', sound: 'chest',
+    line: 'Each area boss guards a shard of the sun. Beat all four bosses and collect their shards. Together they open the Tower.' },
+  { id: 'life', title: 'One life', sound: 'shieldBreak',
+    line: 'You get one life on each expedition. If you fall, the Shadow resets the world and you start a new run. Come back to the campfire if you need to recover.' },
+  { id: 'tower', title: 'The Tower', sound: 'levelUp',
+    line: 'Climb the Tower and defeat Kage at its summit. Bring all that light back to the world. That’s why we’ve kept the fire burning.' },
+  { id: 'key', title: 'The Rift Key', sound: 'chest',
+    line: 'Here. Take my Rift Key. Once you clear a room and open its chest, use the key at the doorway to return to camp. The eastern gate is yours to cross.' },
+];
+function BriefingArt({ scene }) {
+  return <div className={`briefing-art briefing-${scene}`} aria-hidden="true">
+    {scene === 'sun' && <><i className="story-sun" />{Array.from({ length: 8 }, (_, i) => <i key={i} className="story-shard" style={{ '--angle': `${i * 45}deg` }} />)}</>}
+    {scene === 'camp' && <><i className="story-tent" /><i className="story-fire" /><i className="story-fire-core" /></>}
+    {scene === 'rooms' && ['field', 'desert', 'peaks', 'forest'].map(area => <div className="story-area" key={area} style={{ backgroundImage: `url(${areaImages[area]})` }}><span>{AREA_NAMES[area]}</span><i /><i /><i /><b className="story-chest" /></div>)}
+    {scene === 'shards' && Object.values(expeditionBosses).map(boss => <div className="story-boss" key={boss.type} style={{ '--story-accent': boss.color }}>{boss.baseFigure
+      ? <span className="story-boss-figure"><span className="pixel-character npc-character enemy-character"><EnemyFigure type={boss.type} /></span></span>
+      : <CombatSprite {...boss} className="story-boss-sprite" />}<i /></div>)}
+    {scene === 'life' && <><i className="story-heart" /><i className="story-shadow" /></>}
+    {scene === 'tower' && <><i className="story-tower" /><i className="story-beacon" /></>}
+    {scene === 'key' && <><i className="story-rift" /><i className="story-key" /></>}
+  </div>;
+}
+function ExpeditionBriefing({ playSound, onFinish }) {
+  const [page, setPage] = useState(0);
+  const [length, setLength] = useState(0);
+  const slide = expeditionSlides[page];
+  const last = page === expeditionSlides.length - 1;
+  useDialogueTyping(slide.line, length, setLength);
+  useEffect(() => { playSound(slide.sound); }, [slide, playSound]);
+  function advance() {
+    if (length < slide.line.length) { setLength(slide.line.length); return; }
+    if (last) { onFinish(); return; }
+    setPage(page + 1); setLength(0);
+  }
+  return <div className="victory-backdrop expedition-briefing-backdrop">
+    <section className="expedition-briefing" role="dialog" aria-modal="true" aria-labelledby="briefing-title">
+      <header><ResidentPortrait name="Pavel" /><div><strong>Pavel</strong><h2 id="briefing-title">{slide.title}</h2></div></header>
+      <BriefingArt key={slide.id} scene={slide.id} />
+      <p aria-hidden="true"><HighlightedDialogue text={slide.line} length={length} /></p>
+      <span className="screen-reader-only">{slide.line}</span>
+      <footer><span>{page + 1} / {expeditionSlides.length}</span><button type="button" onClick={advance} autoFocus>
+        {length < slide.line.length ? 'Show text' : last ? 'Take the Rift Key' : 'Continue'}
+      </button></footer>
+    </section>
+  </div>;
+}
+const bossAbilityLabels = {
+  freeze: 'Card frozen', slam: 'Glacial Slam', summon: 'Royal Call', sacrifice: 'Royal Sacrifice',
+  curse: 'Pharaoh’s Curse', howl: 'Lunar Claw', fang: 'Moon Fang', pack: 'Moon Wolf summons its pack',
+};
+function BossAbilityVisual({ type }) {
+  return <div className={`boss-ability boss-ability-${type}`} role="status">
+    <span className="screen-reader-only">{bossAbilityLabels[type]}</span>
+    {Array.from({ length: type === 'pack' ? 6 : 10 }, (_, index) => <i key={index}
+      style={{ '--particle': index, '--angle': `${index * 36}deg` }} />)}
+  </div>;
 }
 const merchantTips = [
   'Keep an eye on an enemy’s intent before you spend your energy.',
@@ -3724,7 +3999,7 @@ function useDialogueSurface(advance, enabled = true) {
     const stage = surface.current?.closest('main');
     if (!stage) return;
     function handleOutsideClick(event) {
-      if (stage.contains(event.target)) return;
+      if (stage.inert || stage.contains(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
       advance();
@@ -3923,7 +4198,13 @@ function preloadAreaImage(area) {
   });
 }
 function AreaTransition({ transition }) {
-  return <div className={`area-transition area-transition-${transition.phase} ${transition.silent ? 'area-transition-silent' : ''}`} role="status" aria-live="polite">{!transition.silent && <span>Loading {AREA_NAMES[transition.area] || 'area'}…</span>}</div>;
+  if (transition.direction) return <div
+    className={`area-transition edge-transition edge-${transition.direction} ${transition.phase === 'reveal' ? 'edge-reveal' : ''}`}
+    style={{ '--edge-duration': `${EDGE_SWEEP_MS}ms`,
+      '--edge-source': `url("${areaImages[transition.from]}")`, '--edge-destination': `url("${areaImages[transition.area]}")` }}
+    aria-hidden="true" />;
+  return <div className={`area-transition area-transition-${transition.phase} ${transition.silent ? 'area-transition-silent' : ''} ${transition.scenery ? 'area-scenery-fade' : ''} ${transition.viaDoor ? 'area-door-fade' : ''}`}
+    style={{ animationDuration: `${transition.duration}ms`, '--travel-scenery': transition.scenery ? `url("${areaImages[transition.scenery]}")` : undefined }} role="status" aria-live="polite">{!transition.silent && <span>Loading {AREA_NAMES[transition.area] || 'area'}…</span>}</div>;
 }
 function SaveLoading({ phase }) {
   return <div className={`save-loading save-loading-${phase}`} role="status" aria-live="polite"><div className="save-loading-mark" aria-hidden="true">✦</div><strong>Loading game…</strong><span>Preparing your adventure</span></div>;
@@ -3931,10 +4212,6 @@ function SaveLoading({ phase }) {
 const fogPosition = position => Math.max(0, Math.min(100, 50 + (position - 50) * 1.4 + cameraOffset(position)));
 function WorldFog({ position, relaxed = false }) {
   return <div className={`world-fog ${relaxed ? 'world-fog-relaxed' : ''}`} aria-hidden="true" style={{ '--fog-x': `${fogPosition(position)}%` }} />;
-}
-function EncounterTransition({ started, scene }) {
-  if (!started || scene !== 'encounter') return null;
-  return <div className="encounter-transition" role="status"><span><PixelGlyph symbol="⚔" /></span><strong>ENCOUNTER!</strong></div>;
 }
 const AreaAtmosphere = React.memo(function AreaAtmosphere({ area }) {
   if (area === 'desert') return <div className="area-sunlight" aria-hidden="true" />;
@@ -4031,6 +4308,7 @@ function MapMenu({ game, scene }) {
   })}</ol>;
 }
 function ChestCardChoice({ cards, gold = 0, oreId, onChoose }) {
+  const { setTimeout, clearTimeout } = useContext(PlayTimers);
   const [selected, setSelected] = useState(null);
   const ore = junkCatalog.find(item => item.id === oreId);
   const claimTimer = useRef(null);
@@ -4079,12 +4357,21 @@ function RoomDoor({ x, stage = 'ready', preview, delay = 0, onClick, disabled })
     ))}</span>
   </div>;
 }
-function RoomExit({ next, onContinue, onCamp }) {
+function RoomExit({ next, onContinue, onCamp, canReturn = true, atSummit = false }) {
   const area = routeArea(next);
-  return <div className="victory-backdrop"><section className="victory-panel route-exit-panel" role="dialog" aria-modal="true" aria-label="Room cleared">
-    <h2>Room cleared</h2>
-    <p>Next up · {AREA_NAMES[area]} · {area === 'tower' ? 'Floor' : 'Room'} {next.room}</p>
-    <div className="victory-choices"><button onClick={onContinue}>Continue →</button><button onClick={onCamp}>Go to camp</button></div>
+  const nextRoom = `${AREA_NAMES[area]} · ${area === 'tower' ? 'Floor' : 'Room'} ${next.room}`;
+  return <div className="victory-backdrop"><section className="room-route-panel" role="dialog" aria-modal="true" aria-labelledby="room-exit-title">
+    <h2 id="room-exit-title">Room cleared</h2>
+    <div className="room-route-choices">
+      <button type="button" className="room-route-choice" style={{ '--destination-image': `url("${areaImages[area]}")` }}
+        disabled={atSummit} onClick={onContinue}>
+        <strong>{atSummit ? 'Summit sealed' : 'Continue'}</strong><span>{nextRoom}</span>
+      </button>
+      <button type="button" className="room-route-choice" style={{ '--destination-image': `url("${areaImages.base}")` }}
+        disabled={!canReturn} onClick={onCamp}>
+        <strong>Use Rift Key</strong><span>{canReturn ? 'Home Base' : 'Rift Key required'}</span>
+      </button>
+    </div>
   </section></div>;
 }
 function PetPickerStats({ pet, anchor, elsewhere = false }) {
@@ -4275,7 +4562,7 @@ function InventoryMenu({ game, inventoryTab, setInventoryTab, scene, learnSkill,
       setGame(previous => moveGearToEquipment(previous, source, { slot: item.slot }));
     }
   }
-  return <><div className="inventory-tabs" role="tablist" aria-label="Inventory sections"><button role="tab" aria-selected={inventoryTab === 'items'} onClick={() => setInventoryTab('items')}>Inventory</button><button role="tab" aria-selected={inventoryTab === 'pets'} onClick={() => setInventoryTab('pets')}>Pets</button><button className={showSkillNotice(game) && inventoryTab !== 'skills' ? 'skills-tab-ready' : undefined} role="tab" aria-selected={inventoryTab === 'skills' && game.level >= 5} disabled={game.level < 5} title={game.level < 5 ? 'Skills unlock at level 5' : showSkillNotice(game) && inventoryTab !== 'skills' ? 'Skill upgrade available' : undefined} onClick={() => { setInventoryTab('skills'); setGame(acknowledgeSkillNotice); }}>{game.level < 5 ? 'Skills · Lv 5' : 'Skills'}{showSkillNotice(game) && inventoryTab !== 'skills' && <span className="skill-ready-marker" aria-label="Skill upgrade available">!</span>}</button></div>{inventoryTab === 'skills' && game.level >= 5 ? <SkillTree game={game} learnSkill={learnSkill} /> : inventoryTab === 'pets' ? <PetCollection game={game} setGame={setGame} /> : <><div className="inventory-summary">Level {game.level} · Health {game.maxHealth} · Power {game.power}</div><div className={`inventory-layout ${dragging ? 'inventory-drag-active' : ''}`} onDragOverCapture={event => { const nearby = nearTrash(event); setTrashNearby(nearby); if (nearby) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }} onDropCapture={event => { if (nearTrash(event)) { event.preventDefault(); event.stopPropagation(); setTrashTarget(draggedItem.current); draggedItem.current = null; setTrashNearby(false); setDragging(false); setDropTarget(null); } }}><div className="equipment-column"><h3>Equipment</h3><div className="rpg-equipment"><div className="inventory-avatar" aria-hidden="true"><PlayerHeadAndBody game={game} /><PlayerArms game={game} /><PlayerLegs game={game} /></div>{['Helmet', 'Chest', 'Legs'].map(slot => {
+  return <><div className="inventory-tabs" role="tablist" aria-label="Inventory sections"><button role="tab" aria-selected={inventoryTab === 'items'} onClick={() => setInventoryTab('items')}>Inventory</button><button role="tab" aria-selected={inventoryTab === 'pets'} onClick={() => setInventoryTab('pets')}>Pets</button><button className={showSkillNotice(game) && inventoryTab !== 'skills' ? 'skills-tab-ready' : undefined} role="tab" aria-selected={inventoryTab === 'skills' && game.level >= 5} disabled={game.level < 5} title={game.level < 5 ? 'Skills unlock at level 5' : showSkillNotice(game) && inventoryTab !== 'skills' ? 'Skill upgrade available' : undefined} onClick={() => { setInventoryTab('skills'); setGame(acknowledgeSkillNotice); }}>{game.level < 5 ? 'Skills · Lv 5' : 'Skills'}{showSkillNotice(game) && inventoryTab !== 'skills' && <span className="skill-ready-marker" aria-label="Skill upgrade available">!</span>}</button></div>{inventoryTab === 'skills' && game.level >= 5 ? <SkillTree game={game} learnSkill={learnSkill} /> : inventoryTab === 'pets' ? <PetCollection game={game} setGame={setGame} /> : <><div className="inventory-summary">Level {game.level} · Health {game.maxHealth} · Power {game.power}{hasRiftKey(game) && <span className="inventory-rift-key"> · Rift Key</span>}</div><div className={`inventory-layout ${dragging ? 'inventory-drag-active' : ''}`} onDragOverCapture={event => { const nearby = nearTrash(event); setTrashNearby(nearby); if (nearby) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; } }} onDropCapture={event => { if (nearTrash(event)) { event.preventDefault(); event.stopPropagation(); setTrashTarget(draggedItem.current); draggedItem.current = null; setTrashNearby(false); setDragging(false); setDropTarget(null); } }}><div className="equipment-column"><h3>Equipment</h3><div className="rpg-equipment"><div className="inventory-avatar" aria-hidden="true"><PlayerHeadAndBody game={game} /><PlayerArms game={game} /><PlayerLegs game={game} /></div>{['Helmet', 'Chest', 'Legs'].map(slot => {
   const item = allGear(game).find(gear => gear.slot === slot && game.equipment.includes(gear.id));
   const owned = !!item, equipped = !!item;
   return <div className={`equipment-slot stat-hover slot-${slot.toLowerCase()} ${equipped ? 'equipped' : ''} ${dropTarget === slot ? 'drag-over' : ''}`} key={slot} role="group" tabIndex={0} draggable={equipped && scene !== 'battle'} onDragStart={event => beginGearDrag(event, item.id)} onDragEnd={() => { draggedItem.current = null; setDropTarget(null); setDragging(false); }} onDragOver={event => { event.preventDefault(); setDropTarget(slot); }} onDragLeave={() => setDropTarget(null)} onDrop={event => dropOnEquipment(event, slot)}
@@ -4290,13 +4577,62 @@ function InventoryMenu({ game, inventoryTab, setInventoryTab, scene, learnSkill,
   return <div key={slot} className={`equipment-slot stat-hover relic-stack-slot ${item ? 'equipped' : ''} ${dropTarget === `relic-${slot}` ? 'drag-over' : ''}`} role="group" tabIndex={0} draggable={!!item && scene !== 'battle'} onDragStart={event => beginGearDrag(event, item.id)} onDragEnd={() => { draggedItem.current = null; setDropTarget(null); setDragging(false); }} onDragOver={event => { event.preventDefault(); setDropTarget(`relic-${slot}`); }} onDragLeave={() => setDropTarget(null)} onDrop={event => dropOnEquipment(event, 'Relic', slot)} aria-label={`Relic slot ${slot + 1}: ${item?.name || 'empty'}`}>{item ? <GearIcon item={item} /> : <span aria-hidden="true">＋</span>}{item ? <small className="equipped-relic-name">{item.name}</small> : <><small>{game.relicSlots > 1 ? `Relic ${slot + 1}` : 'Relic'}</small><em>Empty</em></>}{item && <StatsTooltip title={item.name} lines={[relicDescription(item)]} />}</div>;
 })}</div></div>{game.introducedNpcs?.Pets && <div className="equipment-pet-slot"><h3>Pets</h3><div className="equipment-pet-slots">{equippedPetIndexes(game).map((petIndex, slot) => { const pet = petIndex == null ? null : game.pets[petIndex]; return <button key={slot} className={`pet-slot-button stat-hover ${pet ? 'equipped' : ''}`} disabled={scene === 'battle'} onClick={() => setPetPicker(slot)} aria-label={pet ? `Change pet: ${pet.name}` : 'Choose a pet'}>{pet ? <><PetIcon pet={pet} /><small>{pet.name}</small><StatsTooltip title={pet.name} lines={petTraitLines(petEffectiveTraits(pet)).map(trait => trait.text)} /></> : <><span aria-hidden="true">＋</span><small>Empty</small></>}</button>; })}</div></div>}</div><div className="inventory-storage-columns"><section><div className="inventory-items-heading"><h3>Items · {storageUsed(game)}/{game.bagCapacity}</h3><button ref={trashRef} className={`inventory-trash ${trashMode || trashNearby ? 'is-active' : ''}`} aria-label="Trash an inventory item" aria-pressed={trashMode} title="Drag an item here to delete it, or click to select an item" onClick={() => setTrashMode(value => !value)} onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={event => { event.preventDefault(); if (canTrashInventoryTarget(draggedItem.current)) setTrashTarget(draggedItem.current); draggedItem.current = null; setDragging(false); setDropTarget(null); }}><svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#553c35" d="M5 1h6v2h3v2H2V3h3zm-2 5h10l-1 8H4z"/><path fill="#c5b2a0" d="M6 2h4v1H6zM3 4h10v1H3zm1 2h8l-1 7H5z"/><path fill="#78665d" d="M6 7h1v5H6zm3 0h1v5H9z"/></svg></button></div>{trashMode && <p className="inventory-trash-hint">Choose an item to trash.</p>}<div className="item-slots" style={{ '--inventory-columns': inventoryColumns, '--inventory-slot-size': `${inventorySlotSize}px` }}>{Array.from({ length: inventorySize }, (_, index) => { const item = inventoryItem(game.backpack[index], game), eggIndex = index - game.backpack.length, egg = game.eggs[eggIndex]; return <div className={`item-slot ${dropTarget === `inventory-${index}` ? 'drag-over' : ''}`} key={index} onDragOver={event => { event.preventDefault(); setDropTarget(`inventory-${index}`); }} onDragLeave={() => setDropTarget(null)} onDrop={event => dropOnInventory(event, index)}>{item ? <div className="potion-item" tabIndex={0} draggable onDragStart={event => { draggedItem.current = { kind: 'item', index, entry: game.backpack[index], name: item.name }; useIconDragPreview(event); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.name); }} onDragEnd={() => { draggedItem.current = null; setDragging(false); setDropTarget(null); setTrashNearby(false); }}><button className="item-use" onClick={() => useInventoryItem(item, index)} aria-label={`${trashMode ? 'Select for trash:' : item.kind !== 'gear' ? 'Inventory item' : item.slot === 'Relic' ? 'Drag to equip' : 'Equip'} ${item.name}`}><span className="inventory-item-icon" aria-hidden="true"><ItemIcon item={item} /></span><small style={{ fontSize: `${Math.max(5, Math.min(10, inventorySlotSize * 1.15 / item.name.length))}px` }}>{item.name}</small></button><span className="potion-tooltip" role="tooltip">{item.description}</span></div> : egg ? <div className="egg-inventory-slot"  draggable onDragStart={event => { draggedItem.current = { kind: 'egg', index: eggIndex, id: egg.id, name: eggName(egg) }; useIconDragPreview(event); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', eggName(egg)); }} onDragEnd={() => { draggedItem.current = null; setDragging(false); setDropTarget(null); setTrashNearby(false); }}><button className="egg-inventory" title={`${eggName(egg)} · ${eggWait(egg, now)}`} onClick={() => trashMode ? setTrashTarget({ kind: 'egg', index: eggIndex, id: egg.id, name: eggName(egg) }) : setEggIndex(eggIndex)}><EggIcon egg={egg} /><small>{eggName(egg)}</small><strong className={eggReady(egg, now) ? 'egg-ready-time' : ''}>{eggWait(egg, now)}</strong></button></div> : <span className="empty-slot" aria-label="Empty item slot" />}</div>; })}</div></section></div></div><button className="npc-help-button inventory-help-button" aria-label="Inventory information" onClick={() => setInventoryHelp(true)}>?</button>{inventoryHelp && <div className="npc-help-backdrop" onClick={() => setInventoryHelp(false)}><section className="npc-help-panel" role="dialog" aria-modal="true" aria-label="Inventory information" onClick={event => event.stopPropagation()}><button className="close-button" aria-label="Close information" onClick={() => setInventoryHelp(false)}>×</button><h3>Inventory</h3><p>Click armor or drag it to equip it. Drag relics to a relic slot and drag equipped gear back to the inventory to unequip it.</p><p>Drag an item near the trash to delete it. You will be asked to confirm.</p><p>Select a pet slot to choose a companion.</p></section></div>}</>}{trashTarget && <div className="egg-picker-backdrop"><section className="egg-picker-panel inventory-trash-confirm" role="alertdialog" aria-modal="true" aria-labelledby="trash-title"><h3 id="trash-title">Trash {trashTarget.name}?</h3><p>This item will be permanently removed.</p><div><button onClick={() => { setTrashTarget(null); setTrashMode(false); }}>Cancel</button><button className="trash-confirm-action" onClick={() => { setGame(previous => trashInventoryItem(previous, trashTarget)); setTrashTarget(null); setTrashMode(false); }}>Trash item</button></div></section></div>}{selectedEgg && <div className="egg-picker-backdrop"><section className="egg-picker-panel egg-hatch-panel" role="dialog" aria-modal="true" aria-label="Hatch egg"><EggIcon egg={selectedEgg} /><h3>{eggName(selectedEgg)}</h3><p>{eggReady(selectedEgg, now) ? 'Ready to hatch!' : `Hatches in ${eggWait(selectedEgg, now)}`}</p><button className="hatch-action" onClick={() => { const reason = hatchFailure(game, selectedEgg, now, true); if (reason) { setHatchError(reason); return; } hatchEgg(eggIndex, true); setEggIndex(null); }}>{eggReady(selectedEgg, now) ? 'Hatch egg' : `Hatch now · ${earlyHatchCost(selectedEgg, now)} gold`}</button><button className="hatch-close" onClick={() => setEggIndex(null)}>Close</button>{hatchError && <div className="hatch-error-backdrop"><div className="hatch-error" role="alertdialog" aria-modal="true" aria-label="Cannot hatch egg"><h3>Cannot hatch egg</h3><p>{hatchError}</p><button onClick={() => setHatchError('')}>OK</button></div></div>}</section></div>}{petPicker !== null && <PetPicker game={game} slot={petPicker} setGame={setGame} close={() => setPetPicker(null)} />}</>;
 }
+const PlayTimers = createContext(globalThis);
+
+function PhoneMovement({ press, release }) {
+  const directions = [
+    ['w', '↑', 'Jump'], ['a', '←', 'Move left'], ['s', '↓', 'Crouch'], ['d', '→', 'Move right'], ['shift', 'Run', 'Sprint'],
+  ];
+  return <div className="phone-movement" role="group" aria-label="Movement controls">
+    {directions.map(([key, symbol, label]) => <button key={key} type="button" className={`phone-move-${key}`} aria-label={label}
+      onPointerDown={event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        press(key);
+      }}
+      onLostPointerCapture={event => { release(key); }}>
+      {symbol}
+    </button>)}
+  </div>;
+}
+
+function PhoneRotatePrompt() {
+  const prompt = useRef(null);
+  useLayoutEffect(() => { prompt.current?.focus(); }, []);
+  return <div className="phone-rotate-backdrop">
+    <section className="phone-rotate-prompt" ref={prompt} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="phone-rotate-title">
+      <svg width="64" height="45" viewBox="0 0 64 45" aria-hidden="true">
+        <rect x="4" y="12" width="39" height="28" rx="4" fill="none" stroke="currentColor" strokeWidth="3" />
+        <path d="M37 21v10M47 7c8 3 12 10 12 18m-6-4 6 5 4-6" fill="none" stroke="currentColor" strokeWidth="3" />
+      </svg>
+      <h2 id="phone-rotate-title">Rotate your phone</h2>
+      <p>Turn your phone sideways to play. The game will resume in landscape.</p>
+    </section>
+  </div>;
+}
+
 function App() {
-  const [viewScale, setViewScale] = useState(() => Math.min(window.innerWidth / 960, window.innerHeight / 720) * 0.85);
+  const [phone] = useState(isPhoneBrowser);
+  const [viewport, setViewport] = useState(() => [window.innerWidth, window.innerHeight]);
   useEffect(() => {
-    const resize = () => setViewScale(Math.min(window.innerWidth / 960, window.innerHeight / 720) * 0.85);
+    const resize = () => setViewport([window.innerWidth, window.innerHeight]);
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
   }, []);
+  const [viewportWidth, viewportHeight] = viewport;
+  const portrait = viewportHeight >= viewportWidth;
+  const phoneWidth = Math.max(860, Math.round(viewportWidth / viewportHeight * 640));
+  const viewScale = phone ? Math.min(viewportWidth / phoneWidth, viewportHeight / 640)
+    : Math.min(viewportWidth / 960, viewportHeight / 720) * 0.85;
+  const [playTimers] = useState(() => phone ? createPlayTimers() : globalThis);
+  const { setTimeout, clearTimeout, setInterval, clearInterval } = playTimers;
+  useEffect(() => () => { if (phone) playTimers.clear(); }, [phone, playTimers]);
+  const [pendingPhoneAction, setPendingPhoneAction] = useState(null);
+  function whenLandscape(action) {
+    if (phone && portrait) setPendingPhoneAction(() => action);
+    else action();
+  }
   const [autosave, setAutosave] = useState(autosaveEnabledByDefault);
   const [saved, setSaved] = useState(() => autosaveEnabledByDefault() ? loadSave(AUTOSAVE_KEY) : null);
   const [game, setGame] = useState(() => {
@@ -4317,6 +4653,7 @@ function App() {
   const [showBattleMilestones, setShowBattleMilestones] = useState(false);
   const started = runStarted && !gameOver;
   const [tutorialChoice, setTutorialChoice] = useState(false);
+  const tutorialStarted = useRef(false);
   useLayoutEffect(() => {
     if (!runStarted || !game.runId || (!gameOver && !(scene === 'battle' && game.health <= 0 && !game.result))) return;
     try { localStorage.setItem(endedRunKey(game.runId), JSON.stringify({ victory: wonRun, report: game.deathReport || game.victoryReport || runSummary(game) })); } catch { /* A blocked browser store cannot retain the result. */ }
@@ -4344,6 +4681,7 @@ function App() {
   useEffect(() => {
     if (!showSettings || !binding) return;
     const capture = event => {
+      if (document.querySelector('.phone-rotate-backdrop')) return;
       event.preventDefault(); event.stopPropagation();
       const key = event.key.toLowerCase();
       if (key === 'escape') { setBinding(null); return; }
@@ -4359,6 +4697,18 @@ function App() {
   const [newGameFade, setNewGameFade] = useState(null);
   const [doorWalk, setDoorWalk] = useState(null);
   const [doorArrival, setDoorArrival] = useState(null);
+  const phonePaused = phone && portrait && !!(pendingPhoneAction || started || opening || tutorialChoice || saveLoading || newGameFade);
+  const phoneGameView = phone && !!(started || opening || tutorialChoice || saveLoading || newGameFade);
+  const pausedRef = useRef(phonePaused);
+  pausedRef.current = phonePaused;
+  useLayoutEffect(() => {
+    if (!phone) return;
+    playTimers.setPaused(phonePaused);
+    if (!portrait && pendingPhoneAction) {
+      setPendingPhoneAction(null);
+      pendingPhoneAction();
+    }
+  }, [phone, portrait, phonePaused, pendingPhoneAction, playTimers]);
   const doorTimer = useRef(null);
   const arrivalTimer = useRef(null);
   useEffect(() => () => { clearTimeout(doorTimer.current); clearTimeout(arrivalTimer.current); }, []);
@@ -4389,8 +4739,9 @@ function App() {
     arrivalTimer.current = setTimeout(() => setDoorArrival(null), DOOR_ARRIVAL_MS + delay);
   }
   const transitionRef = useRef(false);
-  const transitioning = !!areaTransition || !!saveLoading || !!newGameFade || doorWalk !== null || doorArrival !== null;
-  function changeScene(next, apply = () => {}, silent = false) {
+  const [edgeTravel, setEdgeTravel] = useState(null);
+  const transitioning = !!edgeTravel || !!areaTransition || !!saveLoading || !!newGameFade || doorWalk !== null || doorArrival !== null;
+  function changeScene(next, apply = () => {}, silent = false, direction, viaDoor = false) {
     if (transitionRef.current) return;
     setWalking(false);
     jumpInProgress.current = false; setJumping(false); setJumpHeight(0);
@@ -4400,18 +4751,41 @@ function App() {
       if (next === 'base' && scene !== 'base') setGame(previous => previous.cardRemovedThisVisit ? { ...previous, cardRemovedThisVisit: false } : previous);
       setScene(next);
     }
+    if (direction && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      transitionRef.current = true;
+      setEdgeTravel({ direction, phase: 'depart' });
+      const imageReady = preloadAreaImage(next);
+      setTimeout(async () => {
+        const view = { area: next, from: scene, direction, silent: true };
+        setAreaTransition({ ...view, phase: 'edge' });
+        await Promise.all([imageReady, new Promise(resolve => setTimeout(resolve, EDGE_SWEEP_MS))]);
+        if (pausedRef.current) await new Promise(resolve => setTimeout(resolve, 0));
+        finishSceneChange();
+        setEdgeTravel({ direction, phase: 'arrive' });
+        setAreaTransition({ ...view, phase: 'reveal' });
+        setTimeout(() => { setAreaTransition(null); setEdgeTravel(null); transitionRef.current = false; }, 430);
+      }, 420);
+      return;
+    }
     if (!started || !isWorldArea(next) || !(isWorldArea(scene) || scene === 'battle') || scene === next) { finishSceneChange(); return; }
     transitionRef.current = true;
-    setAreaTransition({ phase: 'cover', area: next, silent });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const longTravel = isWorldArea(scene) && !reducedMotion;
+    const cover = longTravel ? AREA_TRAVEL_COVER_MS : 250;
+    const reveal = longTravel ? AREA_TRAVEL_REVEAL_MS : 300;
+    const sceneryFade = longTravel || viaDoor;
+    const view = { area: next, silent: silent || viaDoor || scene === 'battle', viaDoor };
+    setAreaTransition({ ...view, phase: 'cover', duration: cover, scenery: sceneryFade ? scene : null });
     const imageReady = preloadAreaImage(next);
     setTimeout(async () => {
       await imageReady;
+      if (pausedRef.current) await new Promise(resolve => setTimeout(resolve, 0));
       finishSceneChange();
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        setAreaTransition({ phase: 'reveal', area: next, silent });
-        setTimeout(() => { transitionRef.current = false; setAreaTransition(null); }, 300);
+        setAreaTransition({ ...view, phase: 'reveal', duration: reveal, scenery: sceneryFade ? next : null });
+        setTimeout(() => { transitionRef.current = false; setAreaTransition(null); }, reveal);
       }));
-    }, 250);
+    }, cover);
   }
   const [audioChoice, setAudioChoice] = useState(savedAudioChoice);
   const [presentation, setPresentation] = useState(battlePreferences);
@@ -4428,7 +4802,7 @@ function App() {
   }, [presentation]);
   const playSound = useCallback((kind, delay = 0, volume = 1) => {
     const context = effectAudio.current;
-    if (!audioChoice || !presentation.sound || !context || context.state !== 'running') return;
+    if (pausedRef.current || !audioChoice || !presentation.sound || !context || context.state !== 'running') return;
     const moment = context.currentTime;
     if (kind === 'buttonHover') {
       if (moment - lastButtonHoverSound.current < .09) return;
@@ -4488,7 +4862,7 @@ function App() {
   const fightPlayer = useRef(null);
   const [nowPlaying, setNowPlaying] = useState(null);
   const trackNoticeTimer = useRef(null);
-  const activeTrack = !started ? 'menu' : scene === 'battle' || scene === 'encounter' ? 'fight' : scene === 'desert' ? 'desert' : 'home';
+  const activeTrack = phonePaused ? null : !started ? 'menu' : (scene === 'battle' && !game.result) || scene === 'encounter' ? 'fight' : scene === 'desert' ? 'desert' : 'home';
   useEffect(() => {
     if (!fightTracks.length) return;
     let trackId = 0;
@@ -4507,14 +4881,17 @@ function App() {
   }, []);
   const fightVolume = audioChoice ? musicVolume('fight', presentation.music) : 0;
   useEffect(() => {
+    fightPlayer.current?.setPaused(phonePaused);
+    if (phonePaused) return;
     fightPlayer.current?.setVolume(activeTrack === 'fight' ? fightVolume : 0);
-  }, [activeTrack, fightVolume]);
+  }, [activeTrack, fightVolume, phonePaused]);
   function chooseFightMusic() {
     setNowPlaying(null);
     // Start on the input that begins the fight so browsers can authorize playback.
     fightPlayer.current?.begin(fightVolume);
   }
   const startAudio = useCallback(() => {
+    if (pausedRef.current) return;
     if (!effectAudio.current && window.AudioContext) {
       effectAudio.current = new window.AudioContext();
       setEffectsReady(true);
@@ -4524,12 +4901,17 @@ function App() {
       fightPlayer.current?.resume();
       return;
     }
-    const audio = { menu: menuAudio, home: homeAudio, desert: desertAudio }[activeTrack].current;
+    const audio = { menu: menuAudio, home: homeAudio, desert: desertAudio }[activeTrack]?.current;
     if (presentation.music && audio?.paused && !audio.error) {
       audio.volume = musicVolume(activeTrack, presentation.music);
       audio.play().catch(() => {});
     }
   }, [activeTrack, presentation.music]);
+  useEffect(() => {
+    if (!phone || !audioChoice) return;
+    if (phonePaused) effectAudio.current?.suspend().catch(() => {});
+    else if (effectAudio.current?.state === 'suspended') effectAudio.current.resume().catch(() => {});
+  }, [phone, phonePaused, audioChoice]);
   function chooseAudio(enabled) {
     if (enabled) startAudio();
     setAudioChoice(enabled);
@@ -4548,6 +4930,10 @@ function App() {
   }, [audioChoice, startAudio]);
   useEffect(() => {
     const tracks = { menu: menuAudio.current, home: homeAudio.current, desert: desertAudio.current };
+    if (!activeTrack) {
+      Object.values(tracks).forEach(audio => audio.pause());
+      return;
+    }
     const cleanup = Object.entries(tracks).map(([name, audio]) => {
       const target = audioChoice && name === activeTrack ? musicVolume(name, presentation.music) : 0;
       if (target && audio.paused) { audio.volume = 0; audio.play().catch(() => {}); }
@@ -4574,19 +4960,22 @@ function App() {
   const [jumping, setJumping] = useState(false);
   const [jumpHeight, setJumpHeight] = useState(0);
   const jumpInProgress = useRef(false);
+  const jumpElapsed = useRef(0);
   useEffect(() => {
-    if (!jumping) return;
-    let frame, start;
+    if (!jumping) { jumpElapsed.current = 0; return; }
+    if (phonePaused) return;
+    let frame, last;
     function animateJump(time) {
-      if (start === undefined) start = time;
-      const progress = Math.min(1, (time - start) / 1300);
+      if (last !== undefined) jumpElapsed.current += time - last;
+      last = time;
+      const progress = Math.min(1, jumpElapsed.current / 1300);
       setJumpHeight(jumpArcHeight(progress));
       if (progress < 1) frame = requestAnimationFrame(animateJump);
       else { jumpInProgress.current = false; setJumpHeight(0); setJumping(false); }
     }
     frame = requestAnimationFrame(animateJump);
     return () => cancelAnimationFrame(frame);
-  }, [jumping]);
+  }, [jumping, phonePaused]);
   const [crouching, setCrouching] = useState(false);
   const [walking, setWalking] = useState(false);
   const [facing, setFacing] = useState('right');
@@ -4725,6 +5114,10 @@ function App() {
   const campTalk = Object.hasOwn(campTalkLines, menu) ? menu : null;
   const campTalkIndexes = useRef({});
   function openResidentDialogue(npc) {
+    if (npc === 'Merchant' && game.tutorial.briefingPending) {
+      setMenu('Expedition briefing');
+      return;
+    }
     const name = residentNames[npc];
     const lines = campTalkLines[name];
     if (lines) campTalkIndexes.current[name] = ((campTalkIndexes.current[name] ?? -1) + 1) % lines.length;
@@ -4757,7 +5150,7 @@ function App() {
       setChests([]);
       arriveThroughDoor(last ? 7 : 91, last ? 12 : 86, destination);
       safeUntil.current = Date.now() + 1500;
-    }, true));
+    }, true, null, true));
   }
   const [areaWarning, setAreaWarning] = useState('');
   useEffect(() => {
@@ -4844,6 +5237,9 @@ function App() {
     if (scene === 'battle' && (game.reward?.gained || 0) > (previous.reward?.gained || 0)) playSound('xp', .22);
     if (game.result === 'You win!' && previous.result !== game.result) playSound('victory', .1);
     if (game.level > previous.level && scene !== 'battle') playSound('levelUp');
+    if (routeShards(game.route).length > routeShards(previous.route).length) {
+      setNotices(notices => [...notices, `Sun shard recovered · ${routeShards(game.route).length} / 4`]);
+    }
   }, [game, runStarted, scene, playSound]);
   function talkToNpc(name) {
     setGame(previous => ({ ...previous, metNpcs: { ...previous.metNpcs, [name]: true } }));
@@ -4857,7 +5253,8 @@ function App() {
     if (blocked) { setAreaWarning(blocked); return; }
     const stored = game.worldAreas?.[area];
     const cave = area === 'cave';
-    const sameRoom = cave ? stored?.tutorialRoom === rockyRoom(game) : stored?.routeRoom === nextRoute.room;
+    const sameRoom = cave ? stored?.tutorialRoom === rockyRoom(game)
+      : stored?.routeRoom === nextRoute.room && (stored.rosterVersion === 3 || area === 'tower' && nextRoute.room < TOWER_FLOORS || Object.keys(stored.defeatedUntil || {}).length > 0);
     const areaData = cave
       ? sameRoom ? stored : createRockyRoom(rockyRoom(game))
       : sameRoom ? stored : createRouteRoom(nextRoute, game.level);
@@ -4866,13 +5263,54 @@ function App() {
     const route = cave ? nextRoute : { ...nextRoute, revealed: Math.max(nextRoute.revealed, nextRoute.index + 1) };
     changeScene(area, () => {
       if (scene === 'base') playSound('enterArea');
+      if (!throughDoor) setFacing(cave ? 'left' : 'right');
       setGame(previous => ({ ...previous, route, worldAreas: { ...previous.worldAreas, [area]: areaData }, chestAreas: { ...previous.chestAreas, [area]: chestArea } }));
       setEnemies(visibleAreaEnemies(areaData)); setChests(chestArea.chests);
       claimedChests.current = new Set(chestArea.chests.filter(chest => chest.opened).map(chest => chest.id));
       if (throughDoor) arriveThroughDoor(3, 6, area);
       else setPosition(cave ? 86 : 6);
       safeUntil.current = Date.now() + 1500;
-    }, throughDoor);
+    }, true, throughDoor ? null : cave ? 'left' : 'right', throughDoor);
+  }
+  function debugTravelToRoom(area, room) {
+    if (!debugUnlocked || !started || transitioning || game.pendingChestCards?.length) return;
+    const cave = area === 'cave';
+    const camp = area === 'base';
+    const route = game.route || createExpedition();
+    const index = route.order.indexOf(area);
+    const count = cave ? rockyRescues.length : camp ? 1 : routeRoomCount(area);
+    if ((!cave && !camp && index < 0) || !Number.isInteger(room) || room < 1 || room > count) return;
+    const nextRoute = cave || camp ? route : { ...route, index, room, won: false, revealed: Math.max(route.revealed, index + 1) };
+    const roomData = camp ? null : cave ? createRockyRoom(room) : createRouteRoom(nextRoute, game.level);
+    const chestData = camp || cave ? { chests: [] } : createRouteChestArea(nextRoute);
+    setDebugPicker(null);
+    setShowSettings(false);
+    setMenu(null);
+    setShowDeck(false);
+    setRescueDialogue(null);
+    setShowBattleMilestones(false);
+    setChestReward(null);
+    setRecentRoomChest(null);
+    changeScene(area, () => {
+      setGame(previous => {
+        const active = scene === 'battle'
+          ? { ...newGame(previous.level, previous.cards, previous.gold, previous.backpack, previous.crew, previous),
+            health: previous.health, maxHealth: previous.maxHealth, power: previous.power }
+          : previous;
+        return {
+          ...active, route: nextRoute,
+          worldAreas: roomData ? { ...active.worldAreas, [area]: roomData } : active.worldAreas,
+          chestAreas: roomData ? { ...active.chestAreas, [area]: chestData } : active.chestAreas,
+          tutorial: cave ? { ...active.tutorial, rockyRoom: room, rescueLesson: undefined } : active.tutorial,
+        };
+      });
+      setEnemies(roomData?.roster || []);
+      setChests(chestData.chests);
+      claimedChests.current = new Set();
+      setPosition(camp ? 12 : cave ? 86 : 6);
+      setFacing(cave ? 'left' : 'right');
+      safeUntil.current = Date.now() + 1500;
+    }, true);
   }
   function confirmCampExit(area = routeArea(game.route)) {
     const blocked = areaAccessMessage(game, area);
@@ -4890,7 +5328,11 @@ function App() {
     setMenu('Room exit');
   }
   function leaveRoom(goToCamp) {
-    if (!roomExitUnlocked) return;
+    if (!roomExitUnlocked || (goToCamp && !hasRiftKey(game))) return;
+    if (!goToCamp && routeArea(game.route) === 'tower' && game.route.room === TOWER_FLOORS) {
+      setAreaWarning('The summit is sealed for now. Use the Rift Key to return to camp.');
+      return;
+    }
     const next = nextRouteRoom(game.route);
     const destination = goToCamp ? 'base' : routeArea(next);
     const blocked = areaAccessMessage({ ...game, route: next }, destination);
@@ -4902,7 +5344,7 @@ function App() {
         setGame(previous => ({ ...previous, route: next }));
         setEnemies([]); setChests([]);
         arriveThroughDoor(7, 12, 'base');
-      }, true);
+      }, true, null, true);
     });
   }
   function beginEncounter(enemy) {
@@ -4913,10 +5355,11 @@ function App() {
     const count = encounterEnemyCount({ ...game, towerEncounter: scene === 'tower', encounterArea: scene }, enemies.length, nearbyCompanions);
     const towerFloor = scene === 'tower' ? (game.worldAreas?.tower?.floor || 1) : undefined;
     const routeScale = scene === routeArea(game.route) ? routeEnemyMultiplier(game.route) : undefined;
-    const fighters = enemy.boss ? [enemy, ...enemy.guards] : [enemy, ...companions.slice(0, scene === 'cave' ? companions.length : Math.max(0, count - 1))];
+    const healthScale = routeScale == null ? undefined : routeHealthMultiplier(game.route);
+    const fighters = enemy.boss || enemy.soloEncounter ? [enemy] : [enemy, ...companions.slice(0, scene === 'cave' ? companions.length : Math.max(0, count - 1))];
     const group = fighters.filter(Boolean).map(({ guards, ...item }) => {
-      const stats = makeEnemyStats(item.level || game.level, item.type, scene, tutorialFinished(game.tutorial), towerFloor, routeScale);
-      const health = item.health ?? (item.elite ? Math.ceil(stats.enemyMaxHealth * 1.4) : stats.enemyMaxHealth);
+      const stats = makeEnemyStats(item.level || game.level, item.type, scene, tutorialFinished(game.tutorial), towerFloor, routeScale, healthScale);
+      const health = item.health ?? Math.ceil(stats.enemyMaxHealth * (item.boss ? 1.5 : item.elite ? 1.4 : 1));
       if (scene === 'cave') stats.enemyMove = { ...stats.enemyMove, damage: item.elite ? 5 : 3 };
       return { ...stats, enemyHealth: health, enemyMaxHealth: health, enemyAppearance: { ...item, area: scene, towerFloor, routeScale }, weakTurns: 0, stunTurns: 0, burn: [], poison: [], lightning: [], bleed: [], enemyHit: 0, enemyDamage: 0 };
     });
@@ -4924,11 +5367,31 @@ function App() {
     chooseFightMusic();
     previousHand.current = new Set();
     openingHand.current = true;
-    setGame(previous => planEnemyIntents(startPlayerTurn(projectEnemy({ ...previous, block: 0, playerStatus: null, worldAreas: previous.worldAreas?.[scene] ? previous.worldAreas : { ...previous.worldAreas, [scene]: { roster: enemies, defeatedUntil: {} } }, tutorial: { ...previous.tutorial, battled: true }, energy: 3 + randomizedRound(relicStrength(previous, 'battery')) + (previous.skills?.energy || 0), parry: 0, focused: false, shadowTurns: 0, shadowUsed: false, beastUsed: false, beastBlock: 0, usedBattleCards: [], mistStep: false, stoneSkinBlock: 0, stoneSkinTurns: 0, thornWardTurns: 0, elasticBonus: 0, elasticAttacks: 0, senzuTurns: 0, shadowAttacks: [], ...freshBattleDeck(previous), battleEnemies: group, targetEnemy: 0, enemyTurnIndex: 0 }, group[0]))));
+    setGame(previous => planEnemyIntents(startPlayerTurn(projectEnemy({ ...previous, block: 0, playerStatus: null, worldAreas: previous.worldAreas?.[scene] ? previous.worldAreas : { ...previous.worldAreas, [scene]: { roster: enemies, defeatedUntil: {} } }, tutorial: { ...previous.tutorial, battled: true }, energy: 3 + randomizedRound(relicStrength(previous, 'battery')) + (previous.skills?.energy || 0), parry: 0, focused: false, shadowTurns: 0, shadowUsed: false, beastUsed: false, beastBlock: 0, usedBattleCards: [], mistStep: false, stoneSkinBlock: 0, stoneSkinTurns: 0, thornWardTurns: 0, elasticBonus: 0, elasticAttacks: 0, senzuTurns: 0, shadowAttacks: [], ...freshBattleDeck(previous), bossRound: 1, bossEffect: null, bossEffectTick: 0, moonPackCalled: false, frozenCardId: null, battleEnemies: group, targetEnemy: 0, enemyTurnIndex: 0 }, group[0]))));
     changeScene('encounter');
   }
+  const movementEnabled = !phonePaused && started && !transitioning && !storyLock && !showSkillsIntro
+    && ['base', ...ADVENTURE_AREAS].includes(scene) && !menu && !showDeck && !showSettings && !slotMode;
+  function pressMovement(key, repeat = false) {
+    if (key === 'shift') movementKeys.current.shift = true;
+    if (key === 'a' || key === 'd') {
+      movementKeys.current[key] = true;
+      setWalking(true);
+      setFacing(key === 'a' ? 'left' : 'right');
+    }
+    if (key === 'w' && !repeat && !jumpInProgress.current) { jumpInProgress.current = true; setJumping(true); }
+    if (key === 's') setCrouching(true);
+  }
+  function releaseMovement(key) {
+    if (key === 's') setCrouching(false);
+    if (key === 'shift') movementKeys.current.shift = false;
+    if (key === 'a' || key === 'd') {
+      movementKeys.current[key] = false;
+      setWalking(movementKeys.current.a || movementKeys.current.d);
+    }
+  }
   useEffect(() => {
-    if (!started || transitioning || storyLock || showSkillsIntro || !['base', ...ADVENTURE_AREAS].includes(scene) || menu || showDeck || showSettings || slotMode) return;
+    if (!movementEnabled) return;
     function move(event) {
       if (event.key.toLowerCase() === 't' && !event.repeat && Object.hasOwn(residentNames, nearbyResident)) {
         event.preventDefault();
@@ -4941,14 +5404,7 @@ function App() {
       const key = Object.keys(controls).find(action => controls[action] === event.key.toLowerCase());
       if (!key) return;
       event.preventDefault();
-      if (key === 'shift') movementKeys.current.shift = true;
-      if (key === 'a' || key === 'd') {
-        movementKeys.current[key] = true;
-        setWalking(true);
-        setFacing(key === 'a' ? 'left' : 'right');
-      }
-      if (key === 'w' && !event.repeat && !jumpInProgress.current) { jumpInProgress.current = true; setJumping(true); }
-      if (key === 's') setCrouching(true);
+      pressMovement(key, event.repeat);
       if (key === 'e' && !event.repeat) {
         if (scene === routeArea(game.route) && position >= 89) { openRoomExit(); return; }
         if (scene === 'base' && position >= 89) { confirmCampExit(); }
@@ -4964,14 +5420,15 @@ function App() {
         }
       }
     }
-    const release = event => { const key = Object.keys(controls).find(action => controls[action] === event.key.toLowerCase()); if (key === 's') setCrouching(false); if (key === 'shift') movementKeys.current.shift = false; if (key === 'a' || key === 'd') { movementKeys.current[key] = false; setWalking(movementKeys.current.a || movementKeys.current.d); } };
+    const release = event => releaseMovement(Object.keys(controls).find(action => controls[action] === event.key.toLowerCase()));
     window.addEventListener('keydown', move); window.addEventListener('keyup', release);
     return () => { window.removeEventListener('keydown', move); window.removeEventListener('keyup', release); };
-  }, [started, transitioning, scene, position, enemies, chests, npcs, storyLock, menu, showDeck, showSettings, slotMode, game.level, game.route, game.worldAreas, game.chestAreas, game.tutorial.deckOpened, game.tutorial.merchant, game.tutorial.bought, controls, showSkillsIntro, roomExitUnlocked, nearbyResident]);
+  }, [started, transitioning, scene, position, enemies, chests, npcs, storyLock, menu, showDeck, showSettings, slotMode, game.level, game.route, game.worldAreas, game.chestAreas, game.tutorial.deckOpened, game.tutorial.merchant, game.tutorial.bought, controls, showSkillsIntro, roomExitUnlocked, nearbyResident, movementEnabled]);
   useEffect(() => {
-    if (!started || transitioning || storyLock || showSkillsIntro || !['base', ...ADVENTURE_AREAS].includes(scene) || menu || showDeck || showSettings || slotMode) {
+    if (!movementEnabled) {
       movementKeys.current = { a: false, d: false, shift: false };
       setWalking(false);
+      if (phonePaused) setCrouching(false);
       return;
     }
     let frame, last;
@@ -4999,7 +5456,7 @@ function App() {
     const clearKeys = () => { movementKeys.current = { a: false, d: false, shift: false }; setWalking(false); };
     window.addEventListener('blur', clearKeys);
     return () => { cancelAnimationFrame(frame); window.removeEventListener('blur', clearKeys); };
-  }, [started, transitioning, scene, menu, showDeck, showSettings, slotMode, showSkillsIntro, storyLock, walking, crouching, presentation.footstep, playSound]);
+  }, [started, transitioning, scene, menu, showDeck, showSettings, slotMode, showSkillsIntro, storyLock, walking, crouching, presentation.footstep, playSound, movementEnabled, phonePaused]);
   useEffect(() => {
     if (!started || transitioning || menu || showDeck || showSettings || slotMode || showSkillsIntro) return;
     const goingRight = position >= 89 && movementKeys.current.d;
@@ -5066,7 +5523,7 @@ function App() {
   }, [started, transitioning, scene, position, enemies, menu, showDeck, showSettings, slotMode]);
   useEffect(() => {
     if (!started || transitioning || scene !== 'encounter') return;
-    const timer = setTimeout(() => changeScene('battle'), 1500);
+    const timer = setTimeout(() => changeScene('battle'), 1000);
     return () => clearTimeout(timer);
   }, [started, transitioning, scene]);
   useEffect(() => {
@@ -5190,7 +5647,7 @@ function App() {
     return () => clearTimeout(timer);
   }, [started, transitioning, game.phase, game.result, scene]);
   function playCard(card, source) {
-    if (!handDeal && !playingCard && game.phase === 'player' && !game.result && canPlayBattleCard(game, card)) {
+    if (!(scene === 'battle' && game.enemyAppearance?.area === 'cave' && !game.tutorial?.battleLessons?.[rockyRoom(game) + '-fight']) && !handDeal && !playingCard && game.phase === 'player' && !game.result && canPlayBattleCard(game, card)) {
       const cast = lockCardCost(card, game);
       playedCardOrigin.current = source.getBoundingClientRect();
       setAttackHitIndex(0); setPlayingCard(cast);
@@ -5200,7 +5657,7 @@ function App() {
     setGame(previous => resolveBattleCard(previous, card));
   }
   useEffect(() => {
-    if (!started || scene !== 'battle' || handDeal || playingCard || game.result || game.phase !== 'player' || menu || showDeck || showSettings || slotMode || game.hand.some(card => canPlayBattleCard(game, card))) return;
+    if (!started || scene !== 'battle' || handDeal || playingCard || game.result || game.phase !== 'player' || (game.enemyAppearance?.area === 'cave' && !game.tutorial?.battleLessons?.[rockyRoom(game) + '-fight']) || menu || showDeck || showSettings || slotMode || game.hand.some(card => canPlayBattleCard(game, card))) return;
     const timer = setTimeout(() => setGame(previous => {
       if (previous.result || previous.phase !== 'player' || previous.hand.some(card => canPlayBattleCard(previous, card))) return previous;
       return endPlayerTurn(previous);
@@ -5430,6 +5887,9 @@ function App() {
   }
   function startNewGame() {
     if (transitionRef.current) return;
+    let returning = !!latestSavedGame();
+    try { returning ||= localStorage.getItem(TUTORIAL_STARTED_KEY) === '1'; } catch { /* Session history still works. */ }
+    if (!returning && !tutorialStarted.current) { beginNewRun(false); return; }
     transitionRef.current = true;
     setNewGameFade('cover');
     setTimeout(() => {
@@ -5444,6 +5904,8 @@ function App() {
   }
   function beginNewRun(skipTutorial) {
     if (transitionRef.current) return;
+    tutorialStarted.current = true;
+    try { localStorage.setItem(TUTORIAL_STARTED_KEY, '1'); } catch { /* Keep the session flag. */ }
     transitionRef.current = true;
     setNewGameFade('cover');
     setTimeout(() => {
@@ -5507,8 +5969,9 @@ function App() {
   }
   function continueExploring() {
     const area = game.enemyAppearance?.area || routeArea(game.route);
+    const regrouping = area === 'cave' && roomCleared(game.worldAreas?.cave);
     changeScene(area, () => {
-      if (area === 'cave' && roomCleared(game.worldAreas?.cave)) setPosition(23);
+      if (regrouping) setPosition(23);
       setEnemies(visibleAreaEnemies(game.worldAreas?.[area]));
       setChests(game.chestAreas?.[area]?.chests || []);
       setGame(previous => ({ ...newGame(previous.level, previous.cards, previous.gold, previous.backpack, previous.crew, previous), health: previous.health }));
@@ -5533,35 +5996,44 @@ function App() {
       returnFromVictory();
     }
   }
+  const rockyBattle = scene === 'battle' && game.enemyAppearance?.area === 'cave' && !tutorialFinished(game.tutorial);
+  const battleLesson = rockyBattleLessons[rockyRoom(game) - 1];
+  const lessonKey = rockyRoom(game) + (game.result === 'You win!' ? '-clear' : '-fight');
+  const showRockyGuide = rockyBattle && battleLesson && !game.tutorial.battleLessons?.[lessonKey] &&
+    ((!game.result && game.phase === 'player') || game.result === 'You win!');
+  function finishRockyGuide() {
+    setGame(previous => ({ ...previous, tutorial: { ...previous.tutorial,
+      battleLessons: { ...previous.tutorial.battleLessons, [lessonKey]: true } } }));
+  }
   const growingPets = game.result === 'You win!' ? battlePetMilestones(game) : [];
   useEffect(() => {
-    if (!started || scene !== 'battle' || game.result !== 'You win!' || showBattleMilestones || transitioning) return;
+    if (!started || scene !== 'battle' || game.result !== 'You win!' || showBattleMilestones || transitioning || showRockyGuide) return;
     const timer = setTimeout(() => {
       if (game.reward?.leveled || growingPets.length) {
         playSound('levelUp');
         setShowBattleMilestones(true);
       } else leaveFinishedBattle();
-    }, fightTime(1500));
+    }, 2500);
     return () => clearTimeout(timer);
-  }, [started, scene, game.result, game.reward, showBattleMilestones, fightPace, transitioning]);
+  }, [started, scene, game.result, game.reward, showBattleMilestones, transitioning, showRockyGuide]);
 
   const tutorialAreasLocked = !expeditionUnlocked(game);
   const visibleHand = game.hand.filter(card => card.id !== playingCard?.id);
   const handSize = Math.max(1, visibleHand.length);
   const handScale = Math.min(1.1, 1.16 - handSize * .04, 5 / handSize);
-  const actionsLocked = scene === 'battle' && (game.phase !== 'player' || !!game.result || !!playingCard || !!handDeal);
+  const actionsLocked = scene === 'battle' && (game.phase !== 'player' || !!game.result || !!playingCard || !!handDeal || !!showRockyGuide);
   const footstepPreviewArea = isWorldArea(scene) ? scene : isWorldArea(game.enemyAppearance?.area) ? game.enemyAppearance.area : 'base';
   const closestEnemy = enemies.reduce((best, enemy) => !best || Math.abs(position - enemy.x) < Math.abs(position - best.x) ? enemy : best, null);
-  const currentTutorialStep = getTutorialStep({ game, scene, showDeck, menu, controls });
+  const currentTutorialStep = getTutorialStep({ game, scene, showDeck, menu, controls, phone });
   const tutorialStep = currentTutorialStep;
-  const tutorial = tutorialStep?.message || null;
+  const tutorial = rockyBattle ? null : tutorialStep?.message || null;
   const battlePets = scene === 'battle' ? equippedPets(game) : [];
   const petAttacker = game.phase === 'pet-attack' && game.petCue && battlePets.find(({ slot }) => slot === (game.petCue.slot ?? 0));
 
   const typography = `${presentation.font}:${presentation.fontSize}:${presentation.fontWeight}`;
-  return <GameTypography.Provider value={typography}><DialogueAudio.Provider value={playSound}><main ref={battleFrame} onClickCapture={playClickSound} onPointerOver={playHoverSound} onFocus={playHoverSound}
-    data-gait={presentation.gait} className={`theme-${theme} ${!started ? 'main-menu-open' : ''} ${!presentation.particles ? 'particles-off' : ''}`}
-    style={{ '--game-font': presentation.font, '--dialogue-font': presentation.dialogueFont, '--game-font-weight': presentation.fontWeight, '--game-font-scale': presentation.fontSize / 100,
+  return <GameTypography.Provider value={typography}><DialogueAudio.Provider value={playSound}><PlayTimers.Provider value={playTimers}><main inert={phonePaused} ref={battleFrame} onClickCapture={playClickSound} onPointerOver={playHoverSound} onFocus={playHoverSound}
+    data-gait={presentation.gait} className={`theme-${theme} ${phone ? (phoneGameView && !portrait ? 'phone-landscape' : 'phone-menu') : ''} ${phonePaused ? 'phone-paused' : ''} ${!started ? 'main-menu-open' : ''} ${!presentation.particles ? 'particles-off' : ''}`}
+    style={{ '--game-font': presentation.font, '--dialogue-font': presentation.dialogueFont, '--game-font-weight': presentation.fontWeight, '--game-font-scale': presentation.fontSize / 100 * (phone ? 1.17 : 1), '--phone-frame-width': phone ? `${phoneWidth}px` : undefined,
       '--door-exit-time': `${DOOR_EXIT_MS}ms`, '--door-arrival-time': `${DOOR_ARRIVAL_MS}ms`, '--view-scale': viewScale, '--fight-pace': fightPace, '--player-skin': game.character?.skin || defaultCharacter.skin, '--player-shirt': game.character?.hasShirt ? game.character.shirt : (game.character?.skin || defaultCharacter.skin) }}>
     <audio ref={menuAudio} src="/audio/menu.mp3" loop preload="metadata" /><audio ref={homeAudio} src="/audio/home.mp3" loop preload="metadata" /><audio ref={fightAudio} data-fight-audio preload="none" /><audio ref={nextFightAudio} data-fight-audio preload="none" /><audio ref={desertAudio} src="/audio/desert.mp3" loop preload="metadata" />
     <button className={`audio-icon-button ${started ? 'audio-in-game' : ''}`} onClick={() => chooseAudio(!audioChoice)} aria-label={audioChoice ? 'Mute audio' : 'Enable audio'} aria-pressed={audioChoice === true}><svg viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z" fill="currentColor" />{audioChoice ? <path d="M15 8c2 2 2 6 0 8m2-11c4 4 4 10 0 14" fill="none" stroke="currentColor" strokeWidth="2" /> : <path d="M16 8l5 8m0-8l-5 8" fill="none" stroke="currentColor" strokeWidth="2" />}</svg></button>
@@ -5590,9 +6062,9 @@ function App() {
     {started && autosaving && <div className="autosave-indicator" role="status" aria-label="Autosaving"><span aria-hidden="true">↻</span> Saving</div>}
     {started && <GoldHud gold={game.gold} change={coinChange} />}
     {started && tutorial && menu !== 'Merchant dialogue' && !campTalk && !showSkillsIntro && !transitioning && <GuideDialogue key={tutorial} message={tutorial} inBattle={scene === 'battle'} />}
-    {!runStarted && !opening && !tutorialChoice && <section className="start-screen" aria-label="Main menu"><p className="game-notes">Work in progress</p><div className="start-content"><p>A CARD BATTLE ADVENTURE</p><h1>KageDraw</h1><p className="start-credit">By Anthony Bekhet</p><MainMenuControls page={mainMenuPage} setPage={setMainMenuPage} hasSave={!!latestSavedGame()} startNewGame={startNewGame} continueGame={continueGame} openSlots={openSlots} openOptions={() => setShowSettings(true)} />{saveMessage && <p role="status">{saveMessage}</p>}</div></section>}
+    {!runStarted && !opening && !tutorialChoice && <section className="start-screen" aria-label="Main menu"><p className="game-notes">Work in progress</p><div className="start-content"><p>A CARD BATTLE ADVENTURE</p><h1>KageDraw</h1><p className="start-credit">By Anthony Bekhet</p><MainMenuControls page={mainMenuPage} setPage={setMainMenuPage} hasSave={!!latestSavedGame()} startNewGame={() => whenLandscape(startNewGame)} continueGame={() => whenLandscape(continueGame)} openSlots={openSlots} openOptions={() => setShowSettings(true)} />{saveMessage && <p role="status">{saveMessage}</p>}</div></section>}
     {tutorialChoice && <TutorialChoice choose={beginNewRun} />}
-    {gameOver && <GameOverScreen victory={wonRun} report={game.victoryReport || game.deathReport || runSummary(game)} startNewGame={startNewGame} returnToMenu={() => { setStarted(false); setMainMenuPage('play'); }} />}
+    {gameOver && <GameOverScreen victory={wonRun} report={game.victoryReport || game.deathReport || runSummary(game)} startNewGame={() => whenLandscape(startNewGame)} returnToMenu={() => { setStarted(false); setMainMenuPage('play'); }} />}
     {opening && <OpeningScene onName={name => setGame(previous => ({ ...previous, character: { ...defaultCharacter, ...previous.character, name } }))} onFinish={finishOpening} />}
     {newGameFade && <div className={`new-game-fade new-game-fade-${newGameFade}`} aria-hidden="true" />}
     {eggPackReveal && <EggPackReveal eggs={eggPackReveal} pendingIds={game.pendingEggPack || []} saleAnimation={eggPackSale} onSaleAnimationEnd={advanceEggPackSale} collect={id => setGame(previous => resolveEggPackItem(previous, id, 'collect'))} sellRemaining={() => sellRemainingEggs()} close={finishEggPack} /> }
@@ -5617,14 +6089,25 @@ function App() {
       actionLabel="Open inventory" onClose={() => dismissStarterGifts(false)} onAction={() => dismissStarterGifts(true)} />}
     {areaWarning && <div className="area-warning" role="status">{areaWarning}</div>}
 
+    {started && scene === 'base' && game.tutorial.briefingPending && !menu && !transitioning && !showSettings && !showDeck &&
+      <button className="pavel-briefing-notice" onClick={() => setMenu('Expedition briefing')}>Pavel wants to talk</button>}
+    {menu === 'Expedition briefing' && <ExpeditionBriefing playSound={playSound} onFinish={() => {
+      setGame(finishExpeditionBriefing);
+      setNotices(previous => [...previous, 'Received the Rift Key']);
+      setMenu(null);
+    }} />}
+    {showRockyGuide && <RockyBattleGuide key={lessonKey} lesson={battleLesson}
+      cleared={game.result === 'You win!'} onContinue={finishRockyGuide} />}
     {menu === 'Merchant dialogue' && <MerchantDialogue game={game} lastTip={lastMerchantTip} onClose={tip => { if (tip != null) setLastMerchantTip(tip); setMenu(null); }} onFinish={(news, tip) => { if (news) setGame(previous => ({ ...previous, tutorial: { ...previous.tutorial, rescueBriefed: true } })); if (tip != null) setLastMerchantTip(tip); setMenu(null); }} />}
     {campTalk && <NpcDialogue key={campTalk} name={campTalk} message={campTalkLines[campTalk][campTalkIndexes.current[campTalk]]} onClose={() => setMenu(null)} />}
     {started && menu === 'Chest cards' && <ChestCardChoice cards={game.pendingChestCards} gold={game.pendingChestGold} oreId={game.pendingChestOre} onChoose={id => setGame(previous => chooseChestCard(previous, id))} />}
     {['Enter expedition', 'Enter Rocky Pass'].includes(menu) && <RoomEntry rockyPass={menu === 'Enter Rocky Pass'} onEnter={confirmRoomEntry} onCancel={() => setMenu(null)} />}
-    {menu === 'Room exit' && <RoomExit next={nextRouteRoom(game.route)} onContinue={() => leaveRoom(false)} onCamp={() => leaveRoom(true)} />}
-    {menu && !campTalk && !['Room exit', 'Enter expedition', 'Enter Rocky Pass', 'Chest cards', 'Merchant dialogue'].includes(menu)  && <div key={menu} className={`modal-backdrop ${menu === 'Inventory' ? 'inventory-overlay' : ''}`} onClick={() => setMenu(null)}><section className={`deck-modal ${menu === 'Inventory' ? 'inventory-modal' : ''} ${menu === 'Merchant' ? 'merchant-modal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="menu-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="menu-title">{menu}</h2><p>{menu === 'Upgrade' ? 'Improve your cards and equipment capacity.' : menu === 'Merchant' ? '' : menu === 'Pets' ? `${game.pets.length} pets` : menu === 'Blacksmith' ? '' : menu === 'Map' ? 'Choose a destination.' : menu === 'Inventory' ? 'Equip your purchased gear.' : menu === 'Quests' ? '' : 'Use items from your backpack.'}</p></div><button className="close-button tutorial-click-anchor" aria-label="Close" onClick={() => setMenu(null)}>{tutorialStep?.id === 'shop-close' && menu === 'Merchant' && <TutorialClickArrow />}×</button></div>{menu === 'Quests' ? <QuestMenu game={game} claimQuest={claimQuest} now={shopNow} /> : menu === 'Upgrade' ? <UpgradeMenu game={game} upgradeTab={upgradeTab} setUpgradeTab={setUpgradeTab} setGame={setGame} upgradeCard={upgradeCard} playingCard={playingCard} /> : menu === 'Pets' ? <PetKeeper game={game} petTab={petTab} setPetTab={setPetTab} breedSelection={breedSelection} setBreedSelection={setBreedSelection} petReveal={petReveal} buyEgg={buyEgg} buyEggPack={buyEggPack} hatchEgg={hatchEgg} setGame={setGame} breedPets={breedPets} sellPet={sellPet} sellEgg={sellEgg} now={shopNow} /> : menu === 'Blacksmith' ? <BlacksmithMenu game={game} shopNow={shopNow} setGame={setGame} />  : menu === 'Map' ? <MapMenu game={game} scene={scene} /> : menu === 'Inventory' ? <InventoryMenu game={game} inventoryTab={inventoryTab} setInventoryTab={setInventoryTab} scene={scene} learnSkill={learnSkill} toggleGear={toggleGear} setGame={setGame} playingCard={playingCard} hatchEgg={hatchEgg} now={shopNow} /> : menu === 'Merchant' ? <><div className="merchant-tabs" role="tablist" aria-label="Merchant sections">{[{ id: 'cards', icon: '🃏', label: 'Cards' }, { id: 'sell-items', icon: '💎', label: 'Sell junk' }].map(tab => <button key={tab.id} role="tab" aria-selected={merchantTab === tab.id} aria-controls={`merchant-panel-${tab.id}`} onClick={() => { setMerchantTab(tab.id); }}><PixelGlyph symbol={tab.icon} /><span>{tab.label}</span></button>)}</div><div className="merchant-content" tabIndex={0} role="tabpanel" id={`merchant-panel-${merchantTab}`}>{merchantTab === 'cards' ? <><div className="merchant-card-heading"><h3>Cards for sale</h3>{expeditionUnlocked(game) && <MerchantCardRemoval game={game} setGame={setGame} />}</div>{expeditionUnlocked(game) && <p className="deck-note">New stock in {Math.floor(secondsToRefresh / 60)}:{String(secondsToRefresh % 60).padStart(2, '0')}</p>}{visibleStock.length ? <div className="deck-list shop-card-list">{visibleStock.map(item => <div className="upgrade-option shop-card-option" key={item.stockId}><div className={`card deck-card ${item.role} ${rarityClass(item)}`}><CardFace card={item} /></div><button className="tutorial-click-anchor" disabled={game.gold < merchantCardPrice(item, game)} onClick={() => buyCard(item)}>{tutorialStep?.id === 'buy' && item.role === 'slash' && <TutorialClickArrow />}{merchantCardPrice(item, game) === 0 ? 'Take · Free' : <>Buy · <GoldPrice amount={merchantCardPrice(item, game)} /></>}</button></div>)}</div> : <p>{expeditionUnlocked(game) ? 'Sold out until the next restock.' : 'Card sales open at level 5.'}</p>}{expeditionUnlocked(game) && <div className="card-pack-offer"><h3>Card packs</h3>{Object.entries(PACKS).map(([type, pack]) => <button key={type} className="card-pack-button" disabled={game.gold < shopPrice(game, pack.price) || !!packSpin} onClick={() => buyPack(type)}><span className="card-pack-art" aria-hidden="true"><i /><i /><i>?</i></span><span>{type === 'standard' ? 'Standard' : 'Premium'} · {pack.min}–{pack.max} cards<strong>{shopPrice(game, pack.price)} gold</strong></span></button>)}</div>}</> : <VendorItemSales game={game} setGame={setGame} vendor="merchant" />}</div></> : null}{(['Upgrade', 'Pets', 'Blacksmith'].includes(menu) || (menu === 'Merchant' && merchantTab === 'cards')) && <NpcHelp key={menu} menu={menu} />}</section></div>}
+    {menu === 'Room exit' && <RoomExit atSummit={scene === 'tower' && game.route.room === TOWER_FLOORS} canReturn={hasRiftKey(game)} next={nextRouteRoom(game.route)} onContinue={() => leaveRoom(false)} onCamp={() => leaveRoom(true)} />}
+    {menu && !campTalk && !['Room exit', 'Enter expedition', 'Enter Rocky Pass', 'Chest cards', 'Merchant dialogue', 'Expedition briefing'].includes(menu)  && <div key={menu} className={`modal-backdrop ${menu === 'Inventory' ? 'inventory-overlay' : ''}`} onClick={() => setMenu(null)}><section className={`deck-modal ${menu === 'Inventory' ? 'inventory-modal' : ''} ${menu === 'Merchant' ? 'merchant-modal' : ''}`} role="dialog" aria-modal="true" aria-labelledby="menu-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="menu-title">{menu}</h2><p>{menu === 'Upgrade' ? 'Improve your cards and equipment capacity.' : menu === 'Merchant' ? '' : menu === 'Pets' ? `${game.pets.length} pets` : menu === 'Blacksmith' ? '' : menu === 'Map' ? 'Choose a destination.' : menu === 'Inventory' ? 'Equip your purchased gear.' : menu === 'Quests' ? '' : 'Use items from your backpack.'}</p></div><button className="close-button tutorial-click-anchor" aria-label="Close" onClick={() => setMenu(null)}>{tutorialStep?.id === 'shop-close' && menu === 'Merchant' && <TutorialClickArrow />}×</button></div>{menu === 'Quests' ? <QuestMenu game={game} claimQuest={claimQuest} now={shopNow} /> : menu === 'Upgrade' ? <UpgradeMenu game={game} upgradeTab={upgradeTab} setUpgradeTab={setUpgradeTab} setGame={setGame} upgradeCard={upgradeCard} playingCard={playingCard} /> : menu === 'Pets' ? <PetKeeper game={game} petTab={petTab} setPetTab={setPetTab} breedSelection={breedSelection} setBreedSelection={setBreedSelection} petReveal={petReveal} buyEgg={buyEgg} buyEggPack={buyEggPack} hatchEgg={hatchEgg} setGame={setGame} breedPets={breedPets} sellPet={sellPet} sellEgg={sellEgg} now={shopNow} /> : menu === 'Blacksmith' ? <BlacksmithMenu game={game} shopNow={shopNow} setGame={setGame} />  : menu === 'Map' ? <MapMenu game={game} scene={scene} /> : menu === 'Inventory' ? <InventoryMenu game={game} inventoryTab={inventoryTab} setInventoryTab={setInventoryTab} scene={scene} learnSkill={learnSkill} toggleGear={toggleGear} setGame={setGame} playingCard={playingCard} hatchEgg={hatchEgg} now={shopNow} /> : menu === 'Merchant' ? <><div className="merchant-tabs" role="tablist" aria-label="Merchant sections">{[{ id: 'cards', icon: '🃏', label: 'Cards' }, { id: 'sell-items', icon: '💎', label: 'Sell junk' }].map(tab => <button key={tab.id} role="tab" aria-selected={merchantTab === tab.id} aria-controls={`merchant-panel-${tab.id}`} onClick={() => { setMerchantTab(tab.id); }}><PixelGlyph symbol={tab.icon} /><span>{tab.label}</span></button>)}</div><div className="merchant-content" tabIndex={0} role="tabpanel" id={`merchant-panel-${merchantTab}`}>{merchantTab === 'cards' ? <><div className="merchant-card-heading"><h3>Cards for sale</h3>{expeditionUnlocked(game) && <MerchantCardRemoval game={game} setGame={setGame} />}</div>{expeditionUnlocked(game) && <p className="deck-note">New stock in {Math.floor(secondsToRefresh / 60)}:{String(secondsToRefresh % 60).padStart(2, '0')}</p>}{visibleStock.length ? <div className="deck-list shop-card-list">{visibleStock.map(item => <div className="upgrade-option shop-card-option" key={item.stockId}><div className={`card deck-card ${item.role} ${rarityClass(item)}`}><CardFace card={item} /></div><button className="tutorial-click-anchor" disabled={game.gold < merchantCardPrice(item, game)} onClick={() => buyCard(item)}>{tutorialStep?.id === 'buy' && item.role === 'slash' && <TutorialClickArrow />}{merchantCardPrice(item, game) === 0 ? 'Take · Free' : <>Buy · <GoldPrice amount={merchantCardPrice(item, game)} /></>}</button></div>)}</div> : <p>{expeditionUnlocked(game) ? 'Sold out until the next restock.' : 'Card sales open at level 5.'}</p>}{expeditionUnlocked(game) && <div className="card-pack-offer"><h3>Card packs</h3>{Object.entries(PACKS).map(([type, pack]) => <button key={type} className="card-pack-button" disabled={game.gold < shopPrice(game, pack.price) || !!packSpin} onClick={() => buyPack(type)}><span className="card-pack-art" aria-hidden="true"><i /><i /><i>?</i></span><span>{type === 'standard' ? 'Standard' : 'Premium'} · {pack.min}–{pack.max} cards<strong>{shopPrice(game, pack.price)} gold</strong></span></button>)}</div>}</> : <VendorItemSales game={game} setGame={setGame} vendor="merchant" />}</div></> : null}{(['Upgrade', 'Pets', 'Blacksmith'].includes(menu) || (menu === 'Merchant' && merchantTab === 'cards')) && <NpcHelp key={menu} menu={menu} />}</section></div>}
     <button className="settings-button" disabled={!started || actionsLocked || transitioning} onClick={() => setShowSettings(true)} aria-label="Open settings" title="Settings"><PixelGlyph symbol="⚙️" /></button>
-    {started && showSettings && debugUnlocked && debugPicker && <DebugGrantPicker category={debugPicker} game={game}
+    {started && showSettings && debugUnlocked && debugPicker === 'room' &&
+      <DebugRoomPicker onClose={() => setDebugPicker(null)} onChoose={debugTravelToRoom} />}
+    {started && showSettings && debugUnlocked && debugPicker && debugPicker !== 'room' && <DebugGrantPicker category={debugPicker} game={game}
       onClose={() => setDebugPicker(null)} onChoose={item => {
         setGame(previous => grantDebugItem(previous, debugPicker, item));
         setDebugPicker(null);
@@ -5711,7 +6194,7 @@ function App() {
             confirm={slotConfirm?.slot === slot ? slotConfirm.action : null}
             onPrimary={() => {
               setSaveMessage('');
-              if (slotMode === 'load') loadWithTransition(save);
+              if (slotMode === 'load') whenLandscape(() => loadWithTransition(save));
               else if (save) setSlotConfirm({ slot, action: 'overwrite' });
               else if (saveProgress(slot)) setSlotMode(null);
             }}
@@ -5728,8 +6211,8 @@ function App() {
     {showDeck && <div className="modal-backdrop" onClick={closeDeck}><section className="deck-modal" role="dialog" aria-modal="true" aria-labelledby="deck-title" onClick={event => event.stopPropagation()}><div className="modal-heading"><div><h2 id="deck-title">Your deck</h2></div><button className="close-button tutorial-click-anchor" aria-label="Close deck" onClick={closeDeck}>{tutorialStep?.id === 'deck-close' && <TutorialClickArrow />}×</button></div><div className="pet-tabs deck-tabs" role="tablist" aria-label="Deck sections"><button role="tab" aria-selected={deckTab === 'battle'} onClick={() => setDeckTab('battle')}>Battle cards</button><button role="tab" aria-selected={deckTab === 'collection'} onClick={() => setDeckTab('collection')}>Collection</button></div>{deckTab === 'collection' ? <CardCollection game={game} /> : <div className="deck-list">{game.cards.map(card => <div className={`card deck-card ${card.role} ${rarityClass(card)}`} key={card.id}><CardFace card={card} battleGame={game} power={powerDamageBonus(game.power) + gearBonus(game, 'attack')} blockBonus={gearBonus(game, 'block')} damageMultiplier={1 + .05 * (game.skills?.attack || 0)} /></div>)}</div>}</section></div>}
     {started && areaTransition && <AreaTransition transition={areaTransition} />}
     {saveLoading && <SaveLoading phase={saveLoading} />}
-    <EncounterTransition started={started} scene={scene} />
-    {started && ['base', ...ADVENTURE_AREAS, 'encounter'].includes(scene) && <section className={`base-scene zone-${scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene}`} aria-label={scene === 'base' ? 'Home base' : AREA_NAMES[scene === 'encounter' ? game.enemyAppearance?.area : scene] || 'Goblin Caves'}><div key={`${scene}-${game.route?.room || 1}`} className="base-title"><strong>{scene === 'tower' ? `TOWER · FLOOR ${game.route?.room || 1} / ${TOWER_FLOORS}` : scene === 'base' ? 'HOME BASE' : (AREA_NAMES[scene === 'encounter' ? game.enemyAppearance?.area : scene] || '').toUpperCase()}</strong></div><div className="base-sky" style={{ '--camera-offset': `${cameraOffset(position)}%` }}><SceneryImage area={scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} position={position} /><AreaAtmosphere area={scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} />{scene === 'base' && <><InteractionPrompt visible={nearby === 'Explore'} className="explore-prompt" keyName={keyLabel(controls.e)} onClick={() => confirmCampExit()}>{tutorialAreasLocked ? 'Route (locked)' : 'Begin next room'}</InteractionPrompt><InteractionPrompt visible={nearby === 'Cave'} className="cave-prompt" keyName={keyLabel(controls.e)} onClick={() => confirmCampExit('cave')}>{areaAccessMessage(game, 'cave') ? 'Rocky Pass (locked)' : 'Rocky Pass'}</InteractionPrompt></>}{scene === 'base' && <><div className="camp-tent" aria-label="Tent"><span /></div>{questReady(game) && <span className="quest-ready-marker" role="img" aria-label="Quest reward ready to claim">!</span>}<InteractionPrompt visible={nearTent(position)} className="tent-quest-prompt" keyName={keyLabel(controls.e)} onClick={() => setMenu('Quests')}>Quests</InteractionPrompt><InteractionPrompt visible={nearTent(position)} className="tent-save-prompt" keyName="F" onClick={saveAtTent}>Save game</InteractionPrompt>{tutorialStep?.id === 'save' && !slotMode && !menu && <span className="tutorial-tent-arrow" aria-hidden="true">▼</span>}<div className="campfire" aria-label="Campfire"><span className="campfire-smoke" aria-hidden="true"><i /><i /><i /><i /></span><span className="flame" /><span className="fire-logs" /><InteractionPrompt visible={nearby === 'Campfire' && !transitioning} className="campfire-prompt" keyName={keyLabel(controls.e)} onClick={healAtCampfire}>Heal to full</InteractionPrompt></div></>}{!doorWalk && !doorArrival && <span className={`player-ground-shadow ${jumping ? 'shadow-jumping' : ''}`} style={{ left: `${position}%`, opacity: 1 - .55 * jumpHeight / 90, transform: `scale(${1 - .3 * jumpHeight / 90})` }} aria-hidden="true" />}<div className={`pixel-character player-character ${doorWalk !== null ? 'player-door-exit' : doorArrival ? 'player-door-arrival' : ''} ${newGameFade === 'wake' ? 'player-waking' : ''} ${jumping ? 'jumping' : ''} ${crouching ? 'crouching' : ''} ${walking || doorWalk || doorArrival ? 'walking' : ''} ${walking && movementKeys.current.shift ? 'gait-running' : ''} facing-${facing}`} style={{ left: `${position}%`, '--jump-height': `${jumpHeight}px`,
+
+    {started && ['base', ...ADVENTURE_AREAS, 'encounter'].includes(scene) && <section className={`base-scene ${scene === 'encounter' && presentation.shake ? 'encounter-freeze' : ''} zone-${scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} ${doorWalk || doorArrival || areaTransition?.viaDoor ? 'door-travel-scene' : ''}`} aria-label={scene === 'base' ? 'Home base' : AREA_NAMES[scene === 'encounter' ? game.enemyAppearance?.area : scene] || 'Goblin Caves'}><div key={`${scene}-${game.route?.room || 1}`} className="base-title"><strong>{scene === 'tower' ? `TOWER · FLOOR ${game.route?.room || 1} / ${TOWER_FLOORS}` : scene === 'base' ? 'HOME BASE' : (AREA_NAMES[scene === 'encounter' ? game.enemyAppearance?.area : scene] || '').toUpperCase()}</strong></div><div className="base-sky" style={{ '--camera-offset': `${cameraOffset(position)}%` }}><SceneryImage area={scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} position={position} /><AreaAtmosphere area={scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} />{scene === 'base' && <><InteractionPrompt visible={nearby === 'Explore'} className="explore-prompt" keyName={keyLabel(controls.e)} onClick={() => confirmCampExit()}>{tutorialAreasLocked ? 'Route (locked)' : 'Begin next room'}</InteractionPrompt><InteractionPrompt visible={nearby === 'Cave'} className="cave-prompt" keyName={keyLabel(controls.e)} onClick={() => confirmCampExit('cave')}>{areaAccessMessage(game, 'cave') ? 'Rocky Pass (locked)' : 'Rocky Pass'}</InteractionPrompt></>}{scene === 'base' && <><div className="camp-tent" aria-label="Tent"><span /></div>{questReady(game) && <span className="quest-ready-marker" role="img" aria-label="Quest reward ready to claim">!</span>}<InteractionPrompt visible={nearTent(position)} className="tent-quest-prompt" keyName={keyLabel(controls.e)} onClick={() => setMenu('Quests')}>Quests</InteractionPrompt><InteractionPrompt visible={nearTent(position)} className="tent-save-prompt" keyName="F" onClick={saveAtTent}>Save game</InteractionPrompt>{tutorialStep?.id === 'save' && !slotMode && !menu && <span className="tutorial-tent-arrow" aria-hidden="true">▼</span>}<div className="campfire" aria-label="Campfire"><span className="campfire-smoke" aria-hidden="true"><i /><i /><i /><i /></span><span className="flame" /><span className="fire-logs" /><InteractionPrompt visible={nearby === 'Campfire' && !transitioning} className="campfire-prompt" keyName={keyLabel(controls.e)} onClick={healAtCampfire}>Heal to full</InteractionPrompt></div></>}{!doorWalk && !doorArrival && <span className={`player-ground-shadow ${jumping ? 'shadow-jumping' : ''}`} style={{ left: `${position}%`, opacity: 1 - .55 * jumpHeight / 90, transform: `scale(${1 - .3 * jumpHeight / 90})` }} aria-hidden="true" />}<div className={`pixel-character player-character ${edgeTravel ? 'edge-player-' + edgeTravel.phase + ' edge-player-' + edgeTravel.direction : ''} ${doorWalk !== null ? 'player-door-exit' : doorArrival ? 'player-door-arrival' : ''} ${newGameFade === 'wake' ? 'player-waking' : ''} ${jumping ? 'jumping' : ''} ${crouching ? 'crouching' : ''} ${walking || doorWalk || doorArrival || edgeTravel ? 'walking' : ''} ${walking && movementKeys.current.shift ? 'gait-running' : ''} facing-${facing}`} style={{ left: `${position}%`, '--jump-height': `${jumpHeight}px`,
       '--door-player-x': `${position}%`, '--door-destination': `${doorWalk?.x ?? position}%`, '--door-origin': `${doorArrival?.x ?? position}%`, '--door-delay': `${doorArrival?.delay ?? 0}ms` }} aria-label="Player"><PlayerHeadAndBody game={game} /><span key={playerReaction?.id ?? 'idle'} className={`player-reaction reaction-${playerReaction?.pose || 'idle'}`} aria-hidden="true">
       <PlayerArms game={game} />
       {playerReaction?.pose === 'question' && <span className="player-question">?</span>}
@@ -5743,18 +6226,22 @@ function App() {
       return <div className={`treasure-chest ${chest.rare ? 'chest-rare' : ''} ${chest.opened ? 'chest-open' : ''} ${openingChest === chest.id ? 'chest-opening' : ''}`} style={{ left: `${chest.x}%` }} key={chest.id} aria-label={chest.opened ? 'Opened chest' : 'Treasure chest'}><span className={`chest-sprite${roomChestFinished ? justOpened ? ' chest-fading' : ' chest-cleared' : ''}`}
         onAnimationEnd={event => { if (event.target === event.currentTarget && event.animationName === 'room-chest-fade') setRecentRoomChest(null); }}>
         <span className="chest-lid" /><span className="chest-body" /><span className="chest-lock" />
-      </span>{openingChest === chest.id && <span className="chest-open-sparks" aria-hidden="true"><i /><i /><i /></span>}{chestReward?.scene === scene && chestReward.id === chest.id && <ChestReward reward={chestReward} onFinish={() => setChestReward(current => current === chestReward ? null : current)} />}<span className={`chest-status interaction-label ${near && !chest.opened && guards ? 'is-visible' : ''}`} aria-hidden={!(near && !chest.opened && guards)}>Defeat {guards} {guards === 1 ? 'enemy' : 'enemies'} {scene === 'tower' ? 'on this floor' : 'ahead'}</span><InteractionPrompt visible={near && !chest.opened && !openingChest && !guards} className="chest-prompt" keyName={keyLabel(controls.e)} onClick={() => openChest(chest)}>Open chest</InteractionPrompt></div>; })}{(ADVENTURE_AREAS.includes(scene) || scene === 'encounter') && enemies.map(enemy => <div className={`pixel-character npc-character enemy-character ${enemy.moving && ADVENTURE_AREAS.includes(scene) && !menu && !showDeck && !showSettings ? 'npc-moving' : ''}`} style={{ left: `${enemy.x}%`, scale: enemy.scale, '--enemy-color': enemyColors[enemy.type] || '#69b44b', '--npc-skin': enemyColors[enemy.type] || '#69b44b' }} key={enemy.id} aria-label={enemy.name}>{tutorialStep?.id === 'enemy' && closestEnemy?.id === enemy.id && <span className="tutorial-world-arrow" aria-hidden="true">▼</span>}{closestEnemy?.id === enemy.id && <span className={`enemy-label ${(enemy.level || game.level) >= game.level + 2 ? 'enemy-dangerous' : ''}`}>{enemy.name}{enemy.elite ? ' · ELITE' : ''} · Lv {enemy.level || game.level}</span>}<InteractionPrompt visible={ADVENTURE_AREAS.includes(scene) && Math.abs(position - enemy.x) <= 8} className="npc-prompt" keyName={keyLabel(controls.e)} onClick={() => beginEncounter(enemy)}>Fight</InteractionPrompt>{enemy.spotted && <span className="enemy-spotted" role="img" aria-label="Spotted you">!</span>}<EnemyFigure type={enemy.type} left={enemy.facing === 'left' || (!enemy.facing && enemy.direction < 0)} /></div>)}<div className="base-ground" /></div><WorldFog position={position} relaxed={!!(game.tutorial?.completed || game.tutorial?.overviewSeen || game.tutorial?.skipped)} />{tutorialStep?.id === 'explore' && scene === 'base' && !menu && !showDeck && <div className="tutorial-exit-arrow tutorial-west-arrow" aria-hidden="true">◀</div>}<div className="base-actions">{['base', ...ADVENTURE_AREAS].includes(scene) && <button className="inventory-control" onClick={() => setMenu('Map')} aria-label="Open map"><span className="control-label">Map</span><span className="control-icon"><svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#4d3e33" d="M1 3h4V2h6v1h4v11h-4v1H5v-1H1z"/><path fill="#dfcb98" d="M2 4h3v9H2zm4-1h4v10H6zm5 1h3v9h-3z"/><path fill="#967951" d="M5 3h1v10H5zm5 0h1v10h-1z"/><path fill="#b34b45" d="M8 5h1v1h1v2H9v1H8V8H7V6h1z"/></svg></span></button>}<button className="inventory-control tutorial-click-anchor" onClick={() => setShowDeck(true)}>{tutorialStep?.id === 'deck-open' && <TutorialClickArrow />}<span className="control-label">Deck</span><span className="control-icon"><PixelIcon type="deck" /></span></button><button className="inventory-control" onClick={() => setMenu('Inventory')}><span className="control-label">Inventory</span><span className="control-icon"><PixelIcon type="inventory" /></span></button><QuestButton game={game} open={() => setMenu('Quests')} /></div></section>}
+      </span>{openingChest === chest.id && <span className="chest-open-sparks" aria-hidden="true"><i /><i /><i /></span>}{chestReward?.scene === scene && chestReward.id === chest.id && <ChestReward reward={chestReward} onFinish={() => setChestReward(current => current === chestReward ? null : current)} />}<span className={`chest-status interaction-label ${near && !chest.opened && guards ? 'is-visible' : ''}`} aria-hidden={!(near && !chest.opened && guards)}>Defeat {guards} {guards === 1 ? 'enemy' : 'enemies'} {scene === 'tower' ? 'on this floor' : 'ahead'}</span><InteractionPrompt visible={near && !chest.opened && !openingChest && !guards} className="chest-prompt" keyName={keyLabel(controls.e)} onClick={() => openChest(chest)}>Open chest</InteractionPrompt></div>; })}{(ADVENTURE_AREAS.includes(scene) || scene === 'encounter') && enemies.map(enemy => <div className={`pixel-character npc-character enemy-character ${enemy.boss || enemy.type === 'golem' && enemy.elite ? 'world-route-boss' : ''} ${enemy.moving && ADVENTURE_AREAS.includes(scene) && !menu && !showDeck && !showSettings ? 'npc-moving' : ''}`} style={{ left: `${enemy.x}%`, scale: bossByType[enemy.type]?.worldScale ?? enemy.scale, '--boss-aura': enemy.type === 'golem' && enemy.elite ? '#cbb082' : bossByType[enemy.type]?.color, '--enemy-color': enemyColors[enemy.type] || '#69b44b', '--npc-skin': enemyColors[enemy.type] || '#69b44b' }} key={enemy.id} aria-label={enemy.name}>{tutorialStep?.id === 'enemy' && closestEnemy?.id === enemy.id && <span className="tutorial-world-arrow" aria-hidden="true">▼</span>}{closestEnemy?.id === enemy.id && <span className={`enemy-label ${(enemy.level || game.level) >= game.level + 2 ? 'enemy-dangerous' : ''}`}>{enemy.name}{enemy.elite ? ' · ELITE' : ''} · Lv {enemy.level || game.level}</span>}<InteractionPrompt visible={ADVENTURE_AREAS.includes(scene) && Math.abs(position - enemy.x) <= 8} className="npc-prompt" keyName={keyLabel(controls.e)} onClick={() => beginEncounter(enemy)}>Fight</InteractionPrompt>{enemy.spotted && <span className="enemy-spotted" role="img" aria-label="Spotted you">!</span>}<EnemyFigure type={enemy.type} passGuardian={enemy.type === 'golem' && enemy.elite} left={enemy.facing === 'left' || (!enemy.facing && enemy.direction < 0)} /></div>)}<div className="base-ground" /></div><WorldFog position={position} relaxed={!!(game.tutorial?.completed || game.tutorial?.overviewSeen || game.tutorial?.skipped)} />{tutorialStep?.id === 'explore' && scene === 'base' && !menu && !showDeck && <div className="tutorial-exit-arrow tutorial-west-arrow" aria-hidden="true">◀</div>}<div className="base-actions">{['base', ...ADVENTURE_AREAS].includes(scene) && <button className="inventory-control" onClick={() => setMenu('Map')} aria-label="Open map"><span className="control-label">Map</span><span className="control-icon"><svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true"><path fill="#4d3e33" d="M1 3h4V2h6v1h4v11h-4v1H5v-1H1z"/><path fill="#dfcb98" d="M2 4h3v9H2zm4-1h4v10H6zm5 1h3v9h-3z"/><path fill="#967951" d="M5 3h1v10H5zm5 0h1v10h-1z"/><path fill="#b34b45" d="M8 5h1v1h1v2H9v1H8V8H7V6h1z"/></svg></span></button>}<button className="inventory-control tutorial-click-anchor" onClick={() => setShowDeck(true)}>{tutorialStep?.id === 'deck-open' && <TutorialClickArrow />}<span className="control-label">Deck</span><span className="control-icon"><PixelIcon type="deck" /></span></button><button className="inventory-control" onClick={() => setMenu('Inventory')}><span className="control-label">Inventory</span><span className="control-icon"><PixelIcon type="inventory" /></span></button><QuestButton game={game} open={() => setMenu('Quests')} /></div></section>}
     {started && scene === 'battle' && <><button className="inventory-control battle-deck-button" disabled={actionsLocked} onClick={() => setShowDeck(true)}><span className="control-label">Deck</span><span className="control-icon"><PixelIcon type="deck" /></span></button>
     {!game.result && game.phase === 'player' && <button type="button" className="skip-turn" disabled={actionsLocked || !!menu || showDeck || showSettings || !!slotMode} onClick={() => setGame(endPlayerTurn)}>End Turn</button>}
     {!game.result && <div className="battle-energy" aria-label={`Energy ${game.energy}`}><span className="inline-pixel" aria-hidden="true"><PixelGlyph symbol="⚡" /></span> {game.energy}</div>}
     {!game.battleEnemies?.length && game.phase === 'player' && !game.result && game.stunTurns > 0 && <div className="enemy-intent"><span>Enemy stunned · skips turn</span></div>}
-    {!game.battleEnemies?.length && game.phase === 'player' && !game.result && !game.stunTurns && <div className="enemy-intent" aria-label={`Enemy intends ${game.enemyMove.name}`}><span>Next attack</span><div className="card enemy-attack-card intent-card"><EnemyCard move={{ ...game.enemyMove, damage: Math.floor(game.enemyMove.damage * (game.weakTurns > 0 ? .75 : 1) * petEnemyMultiplier(game)) }} /></div></div>}
+    {!game.battleEnemies?.length && game.phase === 'player' && !game.result && !game.stunTurns && <div className="enemy-intent" aria-label={`Enemy intends ${game.enemyMove.name}`}><span>Next attack</span><div className="card enemy-attack-card intent-card"><EnemyCard move={{ ...caveEnemyMove(game.enemyMove, game.enemyAppearance), damage: Math.floor(game.enemyMove.damage * (game.weakTurns > 0 ? .75 : 1) * petEnemyMultiplier(game)) }} /></div></div>}
+    {!game.result && game.bossEffect && !['summon', 'sacrifice'].includes(game.bossEffect) && <BossAbilityVisual key={game.bossEffectTick} type={game.bossEffect} />}
+    {!game.result && game.phase === 'enemy' && ['slam', 'curse', 'howl', 'fang'].includes(game.enemyMove?.bossAbility) &&
+      <BossAbilityVisual key={game.bossRound + '-' + game.enemyMove.bossAbility} type={game.enemyMove.bossAbility} />}
+    {!game.result && game.phase === 'player' && game.frozenCardId && <BossAbilityVisual key={'freeze-' + game.bossRound} type="freeze" />}
     {game.phase === 'enemy' && !game.result && game.stunTurns > 0 && <div className="turn-banner" role="status">Enemy stunned!</div>}
     {game.phase === 'drawing' && !game.result && <div className="turn-banner" role="status">Your turn</div>}
-    {!game.result && game.phase === 'enemy' && !game.stunTurns && !game.enemyAttackLanded && <EnemyAttackAnimation
+    {!game.result && game.phase === 'enemy' && !game.stunTurns && !game.enemyAttackLanded && (!game.enemyMove?.bossAbility || goblinCavesAttackEffects[caveMoveId(game.enemyMove)]) && <EnemyAttackAnimation
       key={game.enemyTurnIndex || 0}
       enemyIndex={game.enemyTurnIndex || 0}
-      move={{ ...game.enemyMove, damage: Math.floor(game.enemyMove.damage * (game.weakTurns > 0 ? .75 : 1) * petEnemyMultiplier(game)) }}
+      move={{ ...caveEnemyMove(game.enemyMove, game.enemyAppearance), damage: Math.floor(game.enemyMove.damage * (game.weakTurns > 0 ? .75 : 1) * petEnemyMultiplier(game)) }}
     />}
     {playingCard && !cardActionStarted && <PlayerCardFlight game={game} card={playingCard} origin={playedCardOrigin.current} />}
     {shadowCard && !shadowLanded && <PlayerCardFlight key={game.shadowCue} game={game} card={shadowCard} origin=".shadow-mimic .pixel-body" replayDamage={shadowReplay.damagePerHit} />}
@@ -5766,12 +6253,13 @@ function App() {
         const damage = attackCardRoles.has(card.role) ? attackDamagePerHit(game, card) : card.value;
         const block = cardBlockGain(card, gearBonus(game, 'block'), game);
         return <button style={delay === undefined ? undefined : { animationDelay: `${delay}ms` }} key={card.id}
-          className={`card ${card.role} ${rarityClass(card)}${delay === undefined ? '' : ' is-dealing'}${game.energy < cardCost(card, game) ? ' is-unaffordable' : ''}`} disabled={!!game.result || actionsLocked || tutorialStep?.id === 'target' || !canPlayBattleCard(game, card)} onClick={event => playCard(card, event.currentTarget)} aria-label={`${cardInfo[card.role].name}: ${cardDetail(card, damage, block, game)}`}>
+          className={`card ${card.role} ${rarityClass(card)}${delay === undefined ? '' : ' is-dealing'}${game.energy < cardCost(card, game) ? ' is-unaffordable' : ''}${game.frozenCardId === card.id ? ' is-frozen-card' : ''}`} disabled={!!game.result || actionsLocked || tutorialStep?.id === 'target' || !canPlayBattleCard(game, card)} onClick={event => playCard(card, event.currentTarget)} aria-label={`${cardInfo[card.role].name}: ${cardDetail(card, damage, block, game)}`}>
         {tutorialStep?.id === 'play' && !playingCard && game.phase === 'player' && game.hand.find(item => canPlayBattleCard(game, item))?.id === card.id && <TutorialClickArrow />}<CardFace card={card} battleGame={game} power={powerDamageBonus(game.power) + gearBonus(game, 'attack')} blockBonus={gearBonus(game, 'block')} damageMultiplier={(1 + .05 * (game.skills?.attack || 0)) * (game.focused ? 2 : 1) * (1 + (activePet(game)?.attackPercent || 0) / 100)} />
         </button>;
       })}
     </div></>}
-  </main></DialogueAudio.Provider></GameTypography.Provider>;
+    {phone && movementEnabled && <PhoneMovement press={pressMovement} release={releaseMovement} />}
+  </main>{phonePaused && <PhoneRotatePrompt />}</PlayTimers.Provider></DialogueAudio.Provider></GameTypography.Provider>;
 }
 
 createRoot(document.getElementById('root')).render(<App />);

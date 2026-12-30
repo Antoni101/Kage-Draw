@@ -63,14 +63,20 @@ assert.match(guideSource, /if \(canContinue\) onContinue/);
 assert.match(guideSource, /Complete this step to continue/);
 assert.match(source, /className="tent-save-prompt" keyName="F" onClick=\{saveAtTent\}/);
 
-// New Game opens the tutorial choice behind the fade and waits for an answer.
+// First-time players start the tutorial. Returning players get a choice behind the fade.
 const newGameStart = source.indexOf('  function startNewGame() {');
 const newGameEnd = source.indexOf('  function beginNewRun(', newGameStart);
 assert(newGameStart >= 0 && newGameEnd > newGameStart);
 const newGameSource = source.slice(newGameStart, newGameEnd);
 const fadeTimers = [], fadeEvents = [], fadeLock = { current: false };
-const runNewGame = new Function('transitionRef', 'setNewGameFade', 'setTimeout', 'setStarted', 'setShowSettings', 'setSlotMode', 'setTutorialChoice', 'setSaveMessage', 'playSound', `${newGameSource}; return startNewGame;`)(fadeLock, value => fadeEvents.push(`fade:${value}`), (fn, ms) => fadeTimers.push({ fn, ms }), value => fadeEvents.push(`started:${value}`), () => {}, () => {}, value => fadeEvents.push(`choice:${value}`), () => {});
-runNewGame();
+const buildStartNewGame = new Function('transitionRef', 'latestSavedGame', 'localStorage', 'TUTORIAL_STARTED_KEY', 'tutorialStarted', 'beginNewRun', 'setNewGameFade', 'setTimeout', 'setStarted', 'setShowSettings', 'setSlotMode', 'setTutorialChoice', 'setSaveMessage', `${newGameSource}; return startNewGame;`);
+const runNewGame = remembered => buildStartNewGame(fadeLock, () => null, { getItem: () => remembered }, 'tutorial-history',
+  { current: false }, skip => fadeEvents.push(`run:${skip}`), value => fadeEvents.push(`fade:${value}`),
+  (fn, ms) => fadeTimers.push({ fn, ms }), value => fadeEvents.push(`started:${value}`), () => {}, () => {},
+  value => fadeEvents.push(`choice:${value}`), () => {})();
+runNewGame(null);
+assert.deepEqual(fadeEvents.splice(0), ['run:false']);
+runNewGame('1');
 assert.deepEqual(fadeEvents, ['fade:cover']);
 assert.equal(fadeTimers[0].ms, 400);
 fadeTimers[0].fn();
