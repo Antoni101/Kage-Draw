@@ -16,7 +16,7 @@ const props = { game, petTab: 'buy', setPetTab: noop, breedSelection: [], setBre
 for (const tab of ['buy', 'breed', 'sell']) {
   const html = renderKeeper({ ...props, petTab: tab });
   assert.match(html, /Buy Egg/); assert.match(html, /Breed/); assert.match(html, /Sell/); assert.doesNotMatch(html, />Info<\/button>/); assert.doesNotMatch(html, />Fuse<\/button>/);
-  if (tab === 'buy') { assert.doesNotMatch(html, /Your eggs/); assert.match(html, /Egg pack · 3 eggs/); assert.doesNotMatch(html, />Hatch<\/button>/); assert.match(html, /egg-shop-card egg-common/); assert.match(html, /egg-shop-card egg-uncommon/); assert.match(html, /egg-shop-card egg-rare/); assert.doesNotMatch(html, /egg-shop-card egg-epic/); assert.doesNotMatch(html, /egg-shop-card egg-legendary/); assert.match(html, /Sold out/); assert.match(html, /290 gold/); assert.match(html, /Buy · 100 gold/); }
+  if (tab === 'buy') { assert.doesNotMatch(html, /Your eggs/); assert.match(html, /Egg pack · 3 eggs/); assert.doesNotMatch(html, />Hatch<\/button>/); assert.match(html, /egg-shop-card egg-common/); assert.match(html, /egg-shop-card egg-uncommon/); assert.match(html, /egg-shop-card egg-rare/); assert.doesNotMatch(html, /egg-shop-card egg-epic/); assert.doesNotMatch(html, /egg-shop-card egg-legendary/); assert.match(html, /Sold out/); assert.match(html, /290 gold/); assert.match(html, /Buy · <span class="gold-price">100 gold/); }
   if (tab === 'breed') { assert.match(html, /Moss/); assert.match(html, /Nimbus/);  assert.doesNotMatch(html, /parents remain/); }
   if (tab === 'sell') { assert.match(html, /Sell eggs/); assert.match(html, /Common Egg/); assert.match(html, /Sell · 20 gold/); assert.match(html, /Sell · 60 gold/); }
 

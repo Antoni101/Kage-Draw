@@ -5,11 +5,11 @@ import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = (await readFile(`${root}/src/main.jsx`, 'utf8')).replace("createRoot(document.getElementById('root')).render(<App />);", 'export { resolveEggPackItem, needsPackSaleConfirmation, shopPrice, petCollectionCapacity, syncNestEggs, petEnemyMultiplier, petGeneration, petPotentialTraits, petPotentialBonus, petEffectiveTraits, petAgeIndex, awardPetXp, refreshEggShop, purchaseEgg, purchaseEggPack, chestGoldReward, enemiesGuarding, reenterTowerFloor, isDudPet, petDisplayRarity, petAppearance, mixedPetAppearance, newGame, awardVictory, xpNeeded, eggCatalog, petCatalog, rollPet, createChests, updateChestArea, migrateGame, visibleAreaEnemies, newBlacksmith, cardLevel, cardUpgradeCost, breedEgg, eggInfo, sellPetFromGame, petSalePrice, petCapacityUpgradeCost, rollPetTrait, rollSpecialStock, latestSavedGame, createEnemies, createTowerFloor, towerFloorCleared, storageUsed, breedCost, advanceMiner, relicStrength, gearCatalog, cardBuyPrice, merchantCardPrice, purchaseMerchantCard, reenterArea, breedPetsInGame, createCardPack, cardPackHasMythicalEgg, collectMinerOres, equipGearInGame, relicAssignments, moveGearToEquipment, moveToInventorySlot, progressUpdates, eggForPurchase, rollEggPackType, resolveEggPack, skillCost, hasAffordableSkill, showSkillNotice, acknowledgeSkillNotice, minerLocation, relicDescription, startPlayerTurn, finishPetBlock, startPetAttack, resolvePetAttack, handLimit, drawCards, freshBattleDeck, buyCapacityUpgrade, petSlotCount, equippedPetIndexes, equipPetInSlot, activePet, questReady, minerInterval, moveAreaEnemy, advanceCampMiner, hireMiner, upgradeMinerInGame, minerTimer, rockyPassCleared, areaEnemiesForGame, specialCatalog, minerCapacity, setMinerSpecialCard, buySpecialCard, retiredCards, gearOres, forgePurchaseStatus, buyBlacksmithGear, areaNeighbor, areaAccessMessage, rollEnemyMove, desertEnemyMoves, makeEnemyStats, defeatPlayer, recoverDefeatedPlayer, resolveBattleCard, rollMerchantStock, restoreMerchantStock, removeMerchantStock, CARD_PACK_PRICE, cardCost, shopCards, cardRarity, rollPackCard, addPackToGame, afterXpRewardStage, resolveEnemyTurn, learnSkillInGame, nearTent, specialUpgradeCost, upgradeSpecialCard, minerDrillMultiplier, minerYield, specialCardDescription, advanceCaveMiner, minerSlotCount, buyMinerCardSlot, pairOdds, rollPairRarity, sellVendorItem, sellAllVendorItems, canBreedTogether, sellEggFromGame, eggSalePrice, makeEgg, eggReady, eggWait, capSavedPetChances, updateMythicalEggTimers, earlyHatchCost, eggName, cameraOffset, expandAreaRoster, isWorldArea, preloadAreaImage, PACKS, cardSellPrice, xpRewardSegments, cardCollectionCatalog, knownCardRoles, attackDamagePerHit, previewEnemyHit, prepareSettledHits, startShadowAttack, resolveShadowAttack, upgradeValue, cardHits, hitInterval, attackHitSchedule, attackAnimationDuration, hatchFailure, resolvePackCards, packCardSalePrice, needsCardSaleConfirmation, nearbyMinerWithOres, merchantCardAllowed, selectBattleEnemy, advanceEnemyQueue, refreshGroupIntents, readEnemy, projectEnemy, getTutorialStep, encounterEnemyCount, jumpArcHeight, openingLines, defaultTheme, renTips, pickRenTip, newMiner, hireMinerCollector, advanceMinersWithCollector, trashInventoryItem, awardGroupVictory, newFarmer, hireFarmer, advanceFarmer, hireCollector, advanceFarmWithCollector, collectFarmerCrops, upgradeFarmer, sellCrops, farmerInterval, farmerTimer, farmerCapacity, farmerMultiplier, farmerYield, farmerSlotCount, setFarmerSpecialCard, buyFarmerCardSlot, advanceFarmerMotion, cropCatalog, openingPlayerName, autosaveEnabledByDefault, autosaveMilestoneState, isAutosaveMilestone, questCatalog, renHasNews, renNewsKind, forestCleared, refillQuestSlots, claimQuestInGame, activeQuests, refreshQuests, questProgressValue, awardChest, selectTutorialTarget };');
+const source = (await readFile(`${root}/src/main.jsx`, 'utf8')).replace("createRoot(document.getElementById('root')).render(<App />);", 'export { advanceCampResidents, resolveEggPackItem, needsPackSaleConfirmation, shopPrice, petCollectionCapacity, syncNestEggs, petEnemyMultiplier, petGeneration, petPotentialTraits, petPotentialBonus, petEffectiveTraits, petAgeIndex, awardPetXp, refreshEggShop, purchaseEgg, purchaseEggPack, chestGoldReward, enemiesGuarding, isDudPet, petDisplayRarity, petAppearance, mixedPetAppearance, newGame, awardVictory, xpNeeded, eggCatalog, petCatalog, rollPet, createChests, updateChestArea, migrateGame, visibleAreaEnemies, newBlacksmith, cardLevel, cardUpgradeCost, breedEgg, eggInfo, sellPetFromGame, petSalePrice, petCapacityUpgradeCost, rollPetTrait, latestSavedGame, createEnemies, createTowerFloor, createTowerChestArea, towerFloorCleared, storageUsed, breedCost, relicStrength, gearCatalog, cardBuyPrice, merchantCardPrice, purchaseMerchantCard, breedPetsInGame, createCardPack, cardPackHasMythicalEgg, equipGearInGame, relicAssignments, moveGearToEquipment, moveToInventorySlot, progressUpdates, eggForPurchase, rollEggPackType, resolveEggPack, skillCost, hasAffordableSkill, showSkillNotice, acknowledgeSkillNotice, relicDescription, startPlayerTurn, finishPetBlock, endPlayerTurn, startPetAttack, landPetAttack, resolvePetAttack, handLimit, drawCards, freshBattleDeck, buyCapacityUpgrade, petSlotCount, equippedPetIndexes, equipPetInSlot, activePet, questReady, moveAreaEnemy, retiredCards, gearOres, forgePurchaseStatus, buyBlacksmithGear, areaAccessMessage, rollEnemyMove, planEnemyIntents, planEnemyStatuses, uniqueEnemyMoves, makeEnemyStats, defeatPlayer, createRun, createRockyRoom, completeRockyRescue, beginRockyLesson, practiceRockyLesson, finishHatch, createExpedition, createRouteRoom, createRouteChestArea, routeEnemyMultiplier, routeGoldMultiplier, nextRouteRoom, routeExitReady, routeClearCount, restoreRunState, endedRunKey, resolveBattleCard, rollMerchantStock, restoreMerchantStock, removeMerchantStock, CARD_PACK_PRICE, cardCost, shopCards, cardRarity, rollPackCard, addPackToGame, resolveEnemyTurn, learnSkillInGame, nearTent, pairOdds, rollPairRarity, sellVendorItem, sellAllVendorItems, canBreedTogether, sellEggFromGame, eggSalePrice, makeEgg, eggReady, eggWait, capSavedPetChances, updateMythicalEggTimers, earlyHatchCost, eggName, cameraOffset, expandAreaRoster, isWorldArea, preloadAreaImage, PACKS, cardSellPrice, cardCollectionCatalog, knownCardRoles, attackDamagePerHit, previewEnemyHit, prepareSettledHits, startShadowAttack, resolveShadowAttack, upgradeValue, cardHits, hitInterval, attackHitsBeforeDefeat, attackHitSchedule, attackAnimationDuration, hatchFailure, resolvePackCards, packCardSalePrice, needsCardSaleConfirmation, merchantCardAllowed, selectBattleEnemy, advanceEnemyQueue, refreshGroupIntents, readEnemy, projectEnemy, getTutorialStep, encounterEnemyCount, jumpArcHeight, openingLines, defaultTheme, merchantTips, pickMerchantTip, cardRemovalCost, removeDeckCard, trashInventoryItem, awardGroupVictory, cropCatalog, openingPlayerName, autosaveEnabledByDefault, autosaveMilestoneState, isAutosaveMilestone, questCatalog, merchantHasNews, merchantNewsKind, refillQuestSlots, claimQuestInGame, activeQuests, refreshQuests, questProgressValue, awardChest, claimRoomChest, rollChestOre, rollChestCards, chooseChestCard, markCardsSeen, selectTutorialTarget };');
 const result = await build({ stdin: { contents: source, resolveDir: `${root}/src`, sourcefile: 'test-entry.jsx', loader: 'jsx' }, bundle: true, write: false, platform: 'node', format: 'esm', loader: { '.css': 'empty' } });
 const temp = path.join(tmpdir(), 'grimdraw-core-bundle.mjs');
 await writeFile(temp, result.outputFiles[0].text);
-const { resolveEggPackItem, needsPackSaleConfirmation, shopPrice, petCollectionCapacity, syncNestEggs, petEnemyMultiplier, petGeneration, petPotentialTraits, petPotentialBonus, petEffectiveTraits, petAgeIndex, awardPetXp, refreshEggShop, purchaseEgg, purchaseEggPack, chestGoldReward, enemiesGuarding, reenterTowerFloor, isDudPet, petDisplayRarity, petAppearance, mixedPetAppearance, newGame, awardVictory, xpNeeded, eggCatalog, petCatalog, rollPet, createChests, updateChestArea, migrateGame, visibleAreaEnemies, newBlacksmith, cardLevel, cardUpgradeCost, breedEgg, eggInfo, sellPetFromGame, petSalePrice, petCapacityUpgradeCost, rollPetTrait, rollSpecialStock, latestSavedGame, createEnemies, createTowerFloor, towerFloorCleared, storageUsed, breedCost, advanceMiner, relicStrength, gearCatalog, cardBuyPrice, merchantCardPrice, purchaseMerchantCard, reenterArea, breedPetsInGame, createCardPack, cardPackHasMythicalEgg, collectMinerOres, equipGearInGame, relicAssignments, moveGearToEquipment, moveToInventorySlot, progressUpdates, eggForPurchase, rollEggPackType, resolveEggPack, skillCost, hasAffordableSkill, showSkillNotice, acknowledgeSkillNotice, minerLocation, relicDescription, startPlayerTurn, finishPetBlock, startPetAttack, resolvePetAttack, handLimit, drawCards, freshBattleDeck, buyCapacityUpgrade, petSlotCount, equippedPetIndexes, equipPetInSlot, activePet, questReady, minerInterval, moveAreaEnemy, advanceCampMiner, hireMiner, upgradeMinerInGame, minerTimer, rockyPassCleared, areaEnemiesForGame, specialCatalog, minerCapacity, setMinerSpecialCard, buySpecialCard, retiredCards, gearOres, forgePurchaseStatus, buyBlacksmithGear, areaNeighbor, areaAccessMessage, rollEnemyMove, desertEnemyMoves, makeEnemyStats, defeatPlayer, recoverDefeatedPlayer, resolveBattleCard, rollMerchantStock, restoreMerchantStock, removeMerchantStock, CARD_PACK_PRICE, cardCost, shopCards, cardRarity, rollPackCard, addPackToGame, afterXpRewardStage, resolveEnemyTurn, learnSkillInGame, nearTent, specialUpgradeCost, upgradeSpecialCard, minerDrillMultiplier, minerYield, specialCardDescription, advanceCaveMiner, minerSlotCount, buyMinerCardSlot, pairOdds, rollPairRarity, sellVendorItem, sellAllVendorItems, canBreedTogether, sellEggFromGame, eggSalePrice, makeEgg, eggReady, eggWait, capSavedPetChances, updateMythicalEggTimers, earlyHatchCost, eggName, cameraOffset, expandAreaRoster, isWorldArea, preloadAreaImage, PACKS, cardSellPrice, xpRewardSegments, cardCollectionCatalog, knownCardRoles, attackDamagePerHit, previewEnemyHit, prepareSettledHits, startShadowAttack, resolveShadowAttack, upgradeValue, cardHits, hitInterval, attackHitSchedule, attackAnimationDuration, hatchFailure, resolvePackCards, packCardSalePrice, needsCardSaleConfirmation, nearbyMinerWithOres, merchantCardAllowed, selectBattleEnemy, advanceEnemyQueue, refreshGroupIntents, readEnemy, projectEnemy, getTutorialStep, encounterEnemyCount, jumpArcHeight, openingLines, defaultTheme, renTips, pickRenTip, newMiner, hireMinerCollector, advanceMinersWithCollector, trashInventoryItem, awardGroupVictory, newFarmer, hireFarmer, advanceFarmer, hireCollector, advanceFarmWithCollector, collectFarmerCrops, upgradeFarmer, sellCrops, farmerInterval, farmerTimer, farmerCapacity, farmerMultiplier, farmerYield, farmerSlotCount, setFarmerSpecialCard, buyFarmerCardSlot, advanceFarmerMotion, cropCatalog, openingPlayerName, autosaveEnabledByDefault, autosaveMilestoneState, isAutosaveMilestone, questCatalog, renHasNews, renNewsKind, forestCleared, refillQuestSlots, claimQuestInGame, activeQuests, refreshQuests, questProgressValue, awardChest, selectTutorialTarget } = await import(pathToFileURL(temp).href + '?run=' + Date.now());
+const { advanceCampResidents, resolveEggPackItem, needsPackSaleConfirmation, shopPrice, petCollectionCapacity, syncNestEggs, petEnemyMultiplier, petGeneration, petPotentialTraits, petPotentialBonus, petEffectiveTraits, petAgeIndex, awardPetXp, refreshEggShop, purchaseEgg, purchaseEggPack, chestGoldReward, enemiesGuarding, isDudPet, petDisplayRarity, petAppearance, mixedPetAppearance, newGame, awardVictory, xpNeeded, eggCatalog, petCatalog, rollPet, createChests, updateChestArea, migrateGame, visibleAreaEnemies, newBlacksmith, cardLevel, cardUpgradeCost, breedEgg, eggInfo, sellPetFromGame, petSalePrice, petCapacityUpgradeCost, rollPetTrait, latestSavedGame, createEnemies, createTowerFloor, createTowerChestArea, towerFloorCleared, storageUsed, breedCost, relicStrength, gearCatalog, cardBuyPrice, merchantCardPrice, purchaseMerchantCard, breedPetsInGame, createCardPack, cardPackHasMythicalEgg, equipGearInGame, relicAssignments, moveGearToEquipment, moveToInventorySlot, progressUpdates, eggForPurchase, rollEggPackType, resolveEggPack, skillCost, hasAffordableSkill, showSkillNotice, acknowledgeSkillNotice, relicDescription, startPlayerTurn, finishPetBlock, endPlayerTurn, startPetAttack, landPetAttack, resolvePetAttack, handLimit, drawCards, freshBattleDeck, buyCapacityUpgrade, petSlotCount, equippedPetIndexes, equipPetInSlot, activePet, questReady, moveAreaEnemy, retiredCards, gearOres, forgePurchaseStatus, buyBlacksmithGear, areaAccessMessage, rollEnemyMove, planEnemyIntents, planEnemyStatuses, uniqueEnemyMoves, makeEnemyStats, defeatPlayer, createRun, createRockyRoom, completeRockyRescue, beginRockyLesson, practiceRockyLesson, finishHatch, createExpedition, createRouteRoom, createRouteChestArea, routeEnemyMultiplier, routeGoldMultiplier, nextRouteRoom, routeExitReady, routeClearCount, restoreRunState, endedRunKey, resolveBattleCard, rollMerchantStock, restoreMerchantStock, removeMerchantStock, CARD_PACK_PRICE, cardCost, shopCards, cardRarity, rollPackCard, addPackToGame, resolveEnemyTurn, learnSkillInGame, nearTent, pairOdds, rollPairRarity, sellVendorItem, sellAllVendorItems, canBreedTogether, sellEggFromGame, eggSalePrice, makeEgg, eggReady, eggWait, capSavedPetChances, updateMythicalEggTimers, earlyHatchCost, eggName, cameraOffset, expandAreaRoster, isWorldArea, preloadAreaImage, PACKS, cardSellPrice, cardCollectionCatalog, knownCardRoles, attackDamagePerHit, previewEnemyHit, prepareSettledHits, startShadowAttack, resolveShadowAttack, upgradeValue, cardHits, hitInterval, attackHitsBeforeDefeat, attackHitSchedule, attackAnimationDuration, hatchFailure, resolvePackCards, packCardSalePrice, needsCardSaleConfirmation, merchantCardAllowed, selectBattleEnemy, advanceEnemyQueue, refreshGroupIntents, readEnemy, projectEnemy, getTutorialStep, encounterEnemyCount, jumpArcHeight, openingLines, defaultTheme, merchantTips, pickMerchantTip, cardRemovalCost, removeDeckCard, trashInventoryItem, awardGroupVictory, cropCatalog, openingPlayerName, autosaveEnabledByDefault, autosaveMilestoneState, isAutosaveMilestone, questCatalog, merchantHasNews, merchantNewsKind, refillQuestSlots, claimQuestInGame, activeQuests, refreshQuests, questProgressValue, awardChest, claimRoomChest, rollChestOre, rollChestCards, chooseChestCard, markCardsSeen, selectTutorialTarget } = await import(pathToFileURL(temp).href + '?run=' + Date.now());
 
 const paletteKeys = petCatalog.map(pet => { const look = petAppearance(pet); return `${look.primary}:${look.accent}`; });
 assert.equal(new Set(paletteKeys).size, petCatalog.length, 'catalog pets have distinct palettes');
@@ -38,7 +38,7 @@ assert.equal(petAppearance(oldPet).mixed, true, 'older bred pets receive mixed a
 const collectionMilestoneGame = newGame();
 const beforeCollection = autosaveMilestoneState(collectionMilestoneGame);
 for (const changed of [
-  { backpack: ['junk:iron_ore'] }, { minerCollectorGold: 25 }, { collectorGold: 25 },
+  { backpack: ['junk:iron_ore'] },
   { questProgress: { ...collectionMilestoneGame.questProgress, chests: 1 } }, { eggs: ['common'] },
   { reward: { gold: 10 }, result: 'You win!' }
 ]) assert.equal(isAutosaveMilestone(beforeCollection, autosaveMilestoneState({ ...collectionMilestoneGame, ...changed })), true);
@@ -66,7 +66,12 @@ eggShopGame = refreshEggShop(eggShopGame, 181000, () => .5); assert.equal(eggSho
 let packGame = purchaseEggPack(eggShopGame, 181001, () => .1); assert.equal(packGame.gold, eggShopGame.gold - 290); assert.equal(packGame.pendingEggPack.length, 3); assert.equal(packGame.eggPackReadyAt, 361000);
 packGame = resolveEggPack(packGame, packGame.pendingEggPack); assert.strictEqual(purchaseEggPack(packGame, 360999), packGame);
 assert.notStrictEqual(purchaseEggPack({ ...packGame, bagCapacity: 25 }, 361001, () => .1), packGame);
-let petCollectionCapacityGame = buyCapacityUpgrade({ ...newGame(), gold: 1000 }, 'pet-capacity'); assert.equal(petCollectionCapacityGame.petCapacity, 4); assert.equal(petCollectionCapacityGame.gold, 700); assert.equal(petCapacityUpgradeCost(petCollectionCapacityGame.petCapacity), 450);
+let petCollectionCapacityGame = buyCapacityUpgrade({ ...newGame(), gold: 1000 }, 'pet-capacity'); assert.equal(petCollectionCapacityGame.petCapacity, 10); assert.equal(petCollectionCapacityGame.gold, 700); assert.equal(petCapacityUpgradeCost(petCollectionCapacityGame.petCapacity), 450);
+petCollectionCapacityGame = buyCapacityUpgrade(petCollectionCapacityGame, 'pet-capacity');
+assert.equal(petCollectionCapacityGame.petCapacity, 15);
+assert.equal(petCollectionCapacityGame.gold, 250);
+assert.strictEqual(buyCapacityUpgrade(petCollectionCapacityGame, 'pet-capacity'), petCollectionCapacityGame);
+assert.equal(buyCapacityUpgrade({ ...petCollectionCapacityGame, gold: 1000 }, 'pet-capacity').petCapacity, 20);
 assert.equal(petCatalog.length, 53);
 assert.equal(petCatalog.filter(p => p.rarity === 'mythical').length, 3);
 for (const tier of ['common', 'uncommon', 'rare', 'epic', 'legendary']) assert.equal(petCatalog.filter(p => p.rarity === tier).length, 10);
@@ -84,10 +89,17 @@ const oldRandom = Math.random;
 Math.random = () => .5;
 const win = awardVictory(game);
 Math.random = oldRandom;
-assert.equal(win.level, 2); assert.equal(win.skillPoints, 0); assert.equal(win.questProgress.skeleton, 1); assert.equal(win.reward.gold, Math.round(38 * 1.1));
+assert.equal(win.level, 2); assert.equal(win.skillPoints, 0); assert.equal(win.questProgress.skeleton, 1); assert.equal(win.reward.gold, Math.round(56 * 1.1));
 const next = newGame(win.level, win.cards, win.gold, win.backpack, win.crew, win);
 assert.equal(next.skillPoints, 0); assert.equal(next.skills.gold, 1); assert.equal(next.questProgress.skeleton, 1);
-assert.equal(migrateGame(game).petCapacity, 3);
+assert.equal(game.petCapacity, 5);
+assert.equal(migrateGame(game).petCapacity, 5);
+for (const [previous, expected] of [[3, 5], [4, 10], [5, 15]]) {
+  const migrated = migrateGame({ ...game, petCapacity: previous, petCapacityVersion: undefined });
+  assert.equal(migrated.petCapacity, expected);
+  assert.equal(migrateGame(JSON.parse(JSON.stringify(migrated))).petCapacity, expected);
+  assert.equal(newGame(migrated.level, migrated.cards, migrated.gold, migrated.backpack, migrated.crew, migrated).petCapacity, expected);
+}
 const saveStore = new Map();
 globalThis.localStorage = { getItem: key => saveStore.get(key) ?? null };
 const snapshot = (gold, savedAt) => JSON.stringify({ version: 1, game: { ...newGame(), gold }, scene: 'base', savedAt });
@@ -130,13 +142,18 @@ const base = { ...newGame(), worldAreas: { field: area }, enemyAppearance: { ...
 Math.random = () => .5;
 const first = awardVictory(base);
 assert.equal(first.reward.gained, 51); assert.equal(first.defeatCounts.spider, 1);
+assert.equal(first.reward.gold, 56);
 const until = first.worldAreas.field.defeatedUntil[7];
 assert.equal(visibleAreaEnemies(first.worldAreas.field, until - 1).length, 0);
-assert.equal(visibleAreaEnemies(first.worldAreas.field, until).length, 1);
+assert.equal(visibleAreaEnemies(first.worldAreas.field, Number.MAX_SAFE_INTEGER).length, 0);
 const repeat = awardVictory({ ...first, result: null, xp: 0 });
 assert.equal(repeat.reward.gained, 48); assert.equal(repeat.reward.reduction, 5);
+assert.equal(repeat.reward.gold, 56);
+const reachedGoldFloor = awardVictory({ ...base, defeatCounts: { spider: 5 } });
 const capped = awardVictory({ ...base, defeatCounts: { spider: 25 } });
 assert.equal(capped.reward.gained, 26); assert.equal(capped.reward.reduction, 50);
+assert.equal(reachedGoldFloor.reward.gold, 56);
+assert.equal(capped.reward.gold, reachedGoldFloor.reward.gold);
 Math.random = oldRandom;
 const stock1 = newBlacksmith([], 1000), stock2 = newBlacksmith(stock1.lastOffered, 2000);
 assert.equal(stock1.stock.length, 3); assert.equal(stock2.stock.length, 3);
@@ -144,7 +161,7 @@ assert(stock2.stock.every(id => !stock1.stock.includes(id)));
 assert.equal(stock2.refreshAt, 62000);
 
 const cooldown = { roster: [{ id: 1 }, { id: 2 }], defeatedUntil: { 1: 100, 2: 300 } };
-assert.deepEqual(reenterArea(cooldown, 200).defeatedUntil, { 2: 300 });
+assert.deepEqual(visibleAreaEnemies(cooldown, 200), []);
 assert.deepEqual(cooldown.defeatedUntil, { 1: 100, 2: 300 });
 const parentsGame = { ...newGame(), gold: 200, pets: [parentA, parentB], eggs: [], backpack: [], bagCapacity: 2 };
 const bredGame = breedPetsInGame(parentsGame, [0, 1], bredEgg);
@@ -155,9 +172,8 @@ assert.equal(rollPet('mythical').rarity, 'mythical');
 Math.random = () => .1; assert.equal(createCardPack('standard').length, 1);
 Math.random = () => .9; assert.equal(createCardPack('premium').length, 5);
 Math.random = () => .5;
-const miningGame = { ...newGame(), bagCapacity: 2, backpack: [], eggs: ['common'], miner: { recruited: true, ores: ['copper_ore', 'gold_ore'], capacity: 5, speed: 0, luck: 0, nextMineAt: null } };
-const collected = collectMinerOres(miningGame, 1000);
-assert.deepEqual(collected.backpack, ['junk:copper_ore']); assert.deepEqual(collected.miner.ores, ['gold_ore']); assert(collected.miner.nextMineAt > 1000);
+
+
 Math.random = oldRandom;
 // Equipment changes require explicit drag sources and compatible destinations.
 const dragGame = { ...newGame(), bagCapacity: 10, relicSlots: 3, ownedGear: ['helmet', 'copper_helmet', 'battery', 'blood_ring'], equipment: [], backpack: ['gear:helmet', 'gear:copper_helmet', 'gear:battery', 'gear:blood_ring'] };
@@ -188,11 +204,6 @@ const readyGame = { ...newGame(), quests: ['skeleton'], questProgress: { skeleto
 assert.equal(questReady(readyGame), true);
 assert.equal(questReady({ ...readyGame, questClaimed: { ...milestones, skeleton: true } }), false);
 assert.equal(questReady({ ...readyGame, questProgress: { skeleton: 4 } }), false);
-assert.equal(questReady({ ...readyGame, questProgress: { rock_clear: 1 } }), false);
-assert.equal(questReady({ ...readyGame, tutorial: { renRockTalked: true }, questProgress: { rock_clear: 1 } }), true);
-const notices = progressUpdates({ ...newGame(), level: 9, tutorial: { renRockTalked: true }, questProgress: { rock_clear: 1 }, notified: {}, questClaimed: milestones });
-assert.equal(notices.pending.length, 4); assert(notices.pending.some(message => message.includes('Rocky Pass')));
-assert.equal(progressUpdates({ ...newGame(), level: 9, tutorial: { renRockTalked: true }, questProgress: { rock_clear: 1 }, notified: notices.flags, questClaimed: milestones }).pending.length, 0);
 Math.random = () => .05; assert.equal(eggForPurchase('legendary'), 'mythical');
 Math.random = () => .5; assert.equal(eggForPurchase('legendary'), 'legendary');
 Math.random = oldRandom;
@@ -202,23 +213,11 @@ const firstBoss = awardVictory(bossBase);
 const repeatedBoss = awardVictory({ ...bossBase, defeatCounts: { scorpion: 1 } });
 assert(firstBoss.reward.gained > repeatedBoss.reward.gained);
 assert.equal(repeatedBoss.reward.reduction, 5);
-const lastRock = { ...newGame(), enemyAppearance: { id: 1, type: 'rockling', level: 3, area: 'cave' }, worldAreas: { cave: { roster: [{ id: 0 }, { id: 1 }], defeatedUntil: { 0: 1 } } } };
-assert.equal(awardVictory(lastRock).questProgress.rock_clear, 1);
-const clearedPass = awardVictory(lastRock);
-assert.equal(rockyPassCleared(clearedPass), true);
-assert.deepEqual(areaEnemiesForGame(clearedPass, 'cave', reenterArea(clearedPass.worldAreas.cave, Date.now() + 300000), Date.now() + 300000), []);
-assert.deepEqual(areaEnemiesForGame({ ...clearedPass, questProgress: {}, miner: { recruited: true } }, 'cave', lastRock.worldAreas.cave, Date.now() + 300000), []);
-assert.equal(areaEnemiesForGame({ ...clearedPass, questProgress: {}, questClaimed: {}, miner: { recruited: false } }, 'cave', lastRock.worldAreas.cave, Date.now() + 300000).length, 2);
-assert.equal(areaEnemiesForGame(clearedPass, 'field', lastRock.worldAreas.cave, Date.now() + 300000).length, 2);
-assert.equal(rockyPassCleared(migrateGame(JSON.parse(JSON.stringify(clearedPass)))), true);
+
 
 Math.random = oldRandom;
-let campVisitor = { x: -5, phase: 'entering', moving: true, pause: 0, target: null };
-while (campVisitor.phase === 'entering') campVisitor = advanceCampMiner(campVisitor);
-assert.equal(campVisitor.x, 17); assert.equal(campVisitor.phase, 'waiting');
-campVisitor = { ...campVisitor, phase: 'leaving' };
-while (campVisitor.phase === 'leaving') campVisitor = advanceCampMiner(campVisitor);
-assert.equal(campVisitor.x, -5); assert.equal(campVisitor.phase, 'hidden');
+
+
 const stone = { id: 1, type: 'golem', x: 50, direction: -1, moving: true };
 assert.equal(moveAreaEnemy(stone, { area: 'cave', playerX: 49, closestId: 1, canChase: true }).x, 50);
 assert.equal(moveAreaEnemy(stone, { area: 'cave', playerX: 49, closestId: 1, canChase: true }).moving, false);
@@ -228,30 +227,40 @@ assert(skeletonPatrol.x - 50 > normalPatrol.x - 50);
 const skeletonClose = moveAreaEnemy({ id: 3, type: 'skeleton', x: 50, direction: 1 }, { area: 'field', playerX: 50.1, closestId: 3, canChase: true });
 assert.equal(skeletonClose.x, 50.1);
 const rockling = { id: 2, type: 'rockling', x: 50, direction: 1 };
-const chasingLeft = moveAreaEnemy(rockling, { area: 'cave', playerX: 45, closestId: 2, canChase: true });
-assert(chasingLeft.x < rockling.x); assert.equal(chasingLeft.facing, 'left');
+const facingAway = moveAreaEnemy(rockling, { area: 'cave', playerX: 45, closestId: 2, canChase: true });
+assert(facingAway.x > rockling.x); assert.equal(facingAway.spotted, false);
+const chasingLeft = moveAreaEnemy({ ...rockling, facing: 'left' }, { area: 'cave', playerX: 45, closestId: 2, canChase: true });
+assert(chasingLeft.x < rockling.x); assert.equal(chasingLeft.facing, 'left'); assert.equal(chasingLeft.spotted, true);
 const chasingRight = moveAreaEnemy(rockling, { area: 'cave', playerX: 55, closestId: 2, canChase: true });
 assert(chasingRight.x > rockling.x); assert.equal(chasingRight.facing, 'right');
-assert.deepEqual(['base', 'field', 'desert', 'peaks'].map(area => areaNeighbor(area, 'right')), ['field', 'desert', 'peaks', 'forest']);
-assert.deepEqual(['field', 'desert', 'peaks', 'forest'].map(area => areaNeighbor(area, 'left')), ['base', 'field', 'desert', 'peaks']);
-assert.equal(areaNeighbor('cave', 'right'), 'base'); assert.equal(areaNeighbor('forest', 'right'), 'tower'); assert.equal(areaNeighbor('tower', 'left'), 'forest'); assert.equal(areaNeighbor('tower', 'right'), null);
-const explorer = { ...newGame(4), tutorial: { skipped: true } };
-assert.match(areaAccessMessage(explorer, 'desert'), /level 5/); assert.equal(areaAccessMessage({ ...explorer, level: 5 }, 'desert'), '');
-assert.match(areaAccessMessage({ ...explorer, tutorial: {} }, 'field'), /merchant/); assert.equal(areaAccessMessage({ ...explorer, tutorial: {} }, 'base'), '');
+const lostSight = moveAreaEnemy(chasingRight, { area: 'cave', playerX: 45, closestId: 2, canChase: true });
+assert.equal(lostSight.spotted, false);
+const explorer = { ...newGame(5), route: createExpedition('peaks'), tutorial: { skipped: true } };
+assert.equal(areaAccessMessage(explorer, 'peaks'), '');
+assert.match(areaAccessMessage(explorer, 'desert'), /Clear the current room/);
+assert.match(areaAccessMessage({ ...explorer, tutorial: {} }, 'peaks'), /rescue Pavel/);
+assert.equal(areaAccessMessage({ ...explorer, tutorial: {} }, 'base'), '');
+const signatureIds = new Set();
+for (const [type, moves] of Object.entries(uniqueEnemyMoves)) {
+  assert.equal(moves.length, 3, `${type} needs three attacks`);
+  assert.equal(new Set(moves.map(move => move.name)).size, 3);
+  for (const move of moves) { assert(!signatureIds.has(move.id)); signatureIds.add(move.id); assert(move.pixelAttack); assert(move.hits > 0); assert(move.factor > 0); }
+  for (let index = 0; index < 3; index++) { Math.random = () => (index + .1) / 3; assert.equal(rollEnemyMove(10, type, 'field').id, moves[index].id); }
+}
 Math.random = () => 0;
 for (const type of ['scorpion', 'mummy', 'sandworm']) {
   const attack = rollEnemyMove(10, type, 'desert');
-  assert(desertEnemyMoves[type].some(move => move.id === attack.id)); assert.equal(attack.damage, Math.max(1, Math.round(Math.round(10 * attack.factor) * .6)));
-  assert(desertEnemyMoves[type].some(move => move.id === makeEnemyStats(7, type, 'desert').enemyMove.id));
+  assert(uniqueEnemyMoves[type].some(move => move.id === attack.id)); assert.equal(attack.damage, Math.max(1, Math.round(Math.round(10 * attack.factor) * .6)));
+  assert(uniqueEnemyMoves[type].some(move => move.id === makeEnemyStats(7, type, 'desert').enemyMove.id));
 }
 Math.random = () => .99;
 for (const type of ['scorpion', 'mummy', 'sandworm']) {
   const attack = rollEnemyMove(10, type, 'desert');
-  assert.equal(attack.id, desertEnemyMoves[type][1].id); assert(attack.hits >= 1); assert(attack.icon);
+  assert.equal(attack.id, uniqueEnemyMoves[type][2].id); assert(attack.hits >= 1); assert(attack.icon);
 }
 Math.random = () => 0;
 const desertSaved = migrateGame({ ...newGame(), enemyPower: 10, enemyAppearance: { area: 'desert', type: 'scorpion' }, enemyMove: { id: 'claw', damage: 1, hits: 1 } });
-assert(desertEnemyMoves.scorpion.some(move => move.id === desertSaved.enemyMove.id));
+assert(uniqueEnemyMoves.scorpion.some(move => move.id === desertSaved.enemyMove.id));
 Math.random = oldRandom;
 const desert = createEnemies('desert');
 assert.deepEqual(new Set(desert.map(enemy => enemy.level)), new Set([7, 8, 10]));
@@ -260,52 +269,24 @@ assert.equal(createEnemies('forest').find(enemy => enemy.type === 'mossgolem').l
 assert.equal(storageUsed({ backpack: ['health'], eggs: ['common', 'rare'] }), 3);
 assert.equal(breedCost([parentA, parentB]), 132);
 assert.equal(cardBuyPrice({ role: 'charge', value: 11 }), 35);
-assert.equal(cardBuyPrice({ role: 'spark', value: 2 }), 50);
+assert.equal(cardBuyPrice({ role: 'spark', value: 12 }), 50);
 Math.random = () => .5;
-assert.equal(minerInterval(0), 140000);
-assert.equal(minerInterval(1), 119000);
-const legacyTime = Date.now() + 180000;
-const legacyMinerSave = { ...newGame(), miner: { recruited: true, ores: [], capacity: 5, speed: 0, luck: 0, nextMineAt: legacyTime } };
-const migratedMiner = migrateGame(legacyMinerSave).miner;
-assert.equal(migratedMiner.rateVersion, 2);
-assert(Math.abs((migratedMiner.nextMineAt - Date.now()) - 120000) < 200);
-assert.equal(migrateGame({ ...legacyMinerSave, miner: migratedMiner }).miner.nextMineAt, migratedMiner.nextMineAt);
+
+
+
 const retiredSave = { ...newGame(), cards: [{ id: 'retired', role: 'parry', value: 80 }], hand: [{ id: 'retired', role: 'parry', value: 80 }], draw: [], discard: [] };
 const migratedRetired = migrateGame(retiredSave);
 assert.equal(migratedRetired.cards[0].role, 'punch'); assert.equal(migratedRetired.hand[0].role, 'punch'); assert.equal(migratedRetired.draw.length, 0);
-assert.deepEqual([...retiredCards].filter(role => specialCatalog.some(card => card.role === role)), []);
-let specialGame = { ...newGame(3), gold: 1000, miner: { ...newGame().miner, recruited: true, nextMineAt: 151000 } };
-specialGame = { ...specialGame, specialStock: ['drill', 'clover', 'cart'] }; specialGame = buySpecialCard(specialGame, 'drill'); assert.equal(specialGame.gold, 840); assert.equal(specialGame.specialCards.length, 1); assert(!specialGame.specialStock.includes('drill'));
-assert.strictEqual(buySpecialCard(specialGame, 'drill'), specialGame);
-const drillId = specialGame.specialCards[0].id;
-const equippedDrill = setMinerSpecialCard(specialGame, 'miner', 0, drillId, 1000);
-assert.equal(equippedDrill.specialCards.length, 0); assert.equal(equippedDrill.miner.specialSlots[0].role, 'drill'); assert.equal(equippedDrill.miner.nextMineAt, 101000);
-const noThirdSlot = setMinerSpecialCard(equippedDrill, 'miner', 2, drillId, 1000); assert.strictEqual(noThirdSlot, equippedDrill);
-const switchSource = buySpecialCard(equippedDrill, 'clover');
-const swapped = setMinerSpecialCard(switchSource, 'miner', 0, switchSource.specialCards[0].id, 1000);
-assert.equal(swapped.miner.specialSlots[0].role, 'clover'); assert.equal(swapped.specialCards[0].id, drillId); assert.equal(swapped.miner.nextMineAt, 151000);
-const removedDrill = setMinerSpecialCard(equippedDrill, 'miner', 0, null, 1000);
-assert.equal(removedDrill.specialCards[0].id, drillId); assert.equal(removedDrill.miner.nextMineAt, 151000);
-let cartGame = buySpecialCard(removedDrill, 'cart'); cartGame = { ...cartGame, miner: { ...cartGame.miner, cardSlotCount: 2 } }; const cartId = cartGame.specialCards.find(card => card.role === 'cart').id;
-cartGame = setMinerSpecialCard(cartGame, 'miner', 1, cartId, 1000); assert.equal(minerCapacity(cartGame.miner), 25);
-cartGame = { ...cartGame, miner: { ...cartGame.miner, ores: Array(10).fill('copper_ore') } };
-const cartRemoved = setMinerSpecialCard(cartGame, 'miner', 1, null, 1000); assert.equal(cartRemoved.miner.ores.length, 10); assert.equal(cartRemoved.miner.nextMineAt, null);
-const partial = collectMinerOres({ ...cartRemoved, bagCapacity: 2, backpack: [], eggs: [] }, 1000); assert.equal(partial.miner.ores.length, 8); assert.equal(partial.miner.nextMineAt, null);
-const cloverCard = { id: 'clover-test', role: 'clover' };
-const cloverWorker = { ...newGame().miner, recruited: true, nextMineAt: 1000, specialSlots: [cloverCard, null] };
-Math.random = () => .2; assert.equal(advanceMiner(cloverWorker, 1000).ores[0], 'iron_ore'); assert.equal(advanceMiner({ ...cloverWorker, specialSlots: [] }, 1000).ores[0], 'copper_ore'); Math.random = () => .5;
-const persistedSpecial = migrateGame(JSON.parse(JSON.stringify(equippedDrill))); assert.equal(persistedSpecial.miner.specialSlots[0].id, drillId);
-assert.equal(newGame(persistedSpecial.level, persistedSpecial.cards, persistedSpecial.gold, persistedSpecial.backpack, persistedSpecial.crew, persistedSpecial).miner.specialSlots[0].id, drillId);
-const fullWithoutCart = { ...newGame(3), specialCards: [{ id: 'cart-capacity', role: 'cart' }], miner: { ...newGame().miner, recruited: true, ores: Array(5).fill('copper_ore'), nextMineAt: null } };
-const cartWorking = setMinerSpecialCard(fullWithoutCart, 'miner', 0, 'cart-capacity', 1000);
-assert.equal(minerCapacity(cartWorking.miner), 25); assert.equal(minerLocation(cartWorking.miner, 'cave', true), 'cave'); assert.equal(cartWorking.miner.nextMineAt, 141000);
-const cartFilled = advanceMiner(cartWorking.miner, 1000 + 20 * 140000);
-assert.equal(cartFilled.ores.length, 25); assert.equal(cartFilled.nextMineAt, null); assert.equal(minerLocation(cartFilled, 'base', true), 'base');
-const drillWorker = { ...newGame().miner, recruited: true, nextMineAt: 1000, specialSlots: [{ id: 'drill-check', role: 'drill' }] };
-assert.equal(advanceMiner(drillWorker, 1000).nextMineAt, 1000 + Math.round(140000 / 1.5));
+
+
+
+Math.random = () => .2;   Math.random = () => .5;
+
+
 Math.random = () => .8;
-assert.equal(advanceMiner({ ...drillWorker, specialSlots: [{ id: 'clover-check', role: 'clover' }] }, 1000).ores[0], 'gold_ore');
-assert.equal(advanceMiner({ ...drillWorker, specialSlots: [] }, 1000).ores[0], 'iron_ore');
+
+
+
 Math.random = () => .5;
 
 const relicPrices = { relic: 370, blood_ring: 330, battery: 700, lucky_coin: 800, snake_fang: 270 };
@@ -325,49 +306,11 @@ assert.equal(forgePurchaseStatus(fullButFreed, gearCatalog.find(item => item.id 
 const boughtBattery = buyBlacksmithGear(fullButFreed, 'battery'); assert.deepEqual(boughtBattery.backpack, ['junk:copper_ore', 'health', 'gear:battery']); assert.equal(boughtBattery.gold, 100);
 const noStock = { ...smithBase, blacksmith: { ...smithBase.blacksmith, stock: [] } }; assert.strictEqual(buyBlacksmithGear(noStock, 'chest'), noStock);
 for (const [material, expected] of [['copper', .85], ['iron', .76], ['gold', .64], ['diamond', .55]]) { const ids = material === 'iron' ? ['helmet', 'chest', 'legs'] : ['helmet', 'chest', 'legs'].map(slot => `${material}_${slot}`); assert(Math.abs(petEnemyMultiplier({ ...newGame(), equipment: ids }) - expected) < 1e-9); }
-const teamBase = { ...newGame(2), gold: 500, miner: { ...newGame().miner, recruited: true } };
-const teamHired = hireMiner(teamBase, 'miner2', 1000);
-assert.equal(teamHired.gold, 300); assert.equal(teamHired.miner2.recruited, true); assert.equal(teamHired.miner2.nextMineAt, 141000);
-assert.strictEqual(hireMiner(teamHired, 'miner2', 1000), teamHired);
-const teamUpgraded = upgradeMinerInGame(teamHired, 'miner2', 'speed', 1000);
-assert.equal(teamUpgraded.miner2.speed, 1); assert.equal(teamUpgraded.miner.speed, 0); assert.equal(teamUpgraded.gold, 150);
-assert.equal(minerTimer(teamUpgraded.miner2, 1000), minerTimer(teamHired.miner2, 1000));
-assert(teamUpgraded.miner2.nextMineAt < teamHired.miner2.nextMineAt);
-const parseWorkerTime = text => { const [minutes, seconds] = text.split(':').map(Number); return minutes * 60 + seconds; };
-const fastMiner = { ...newMiner(), recruited: true, speed: 3, nextMineAt: 61000, specialSlots: [{ role: 'drill', level: 11 }] };
-const fastFarmer = { ...newFarmer(), speed: 3, nextHarvestAt: 61000, specialSlots: [{ role: 'sun_charm', level: 11 }] };
-for (const [timer, worker] of [[minerTimer, fastMiner], [farmerTimer, fastFarmer]]) {
-  let last = parseWorkerTime(timer(worker, 1000));
-  for (let now = 1125; now <= 6000; now += 125) { const value = parseWorkerTime(timer(worker, now)); assert(last - value >= 0 && last - value <= 1); last = value; }
-  assert(last < parseWorkerTime(timer(worker, 1000)) - 5);
-}
-const teamWithOre = { ...teamUpgraded, miner2: { ...teamUpgraded.miner2, ores: ['iron_ore'] } };
-const teamCollected = collectMinerOres(teamWithOre, 1000, 'miner2');
-assert.deepEqual(teamCollected.miner2.ores, []); assert.deepEqual(teamCollected.miner.ores, []); assert(teamCollected.backpack.includes('junk:iron_ore'));
-assert.equal(minerTimer({ ...teamHired.miner2, nextMineAt: 61000 }, 1000), '1:00');
-const restoredTeam = migrateGame(JSON.parse(JSON.stringify(teamUpgraded)));
-assert.equal(restoredTeam.miner2.speed, 1); assert.equal(newGame(restoredTeam.level, restoredTeam.cards, restoredTeam.gold, restoredTeam.backpack, restoredTeam.crew, restoredTeam).miner2.speed, 1);
-const lockedThird = { ...teamHired, gold: 1000 };
-assert.strictEqual(hireMiner(lockedThird, 'miner3', 1000), lockedThird);
-const thirdHired = hireMiner({ ...lockedThird, level: 3 }, 'miner3', 1000);
-assert.equal(thirdHired.gold, 700); assert.equal(thirdHired.extraMiners.miner3.recruited, true);
-const thirdEquippable = { ...thirdHired, specialCards: [{ id: 'cart-third', role: 'cart' }] };
-const thirdWithCart = setMinerSpecialCard(thirdEquippable, 'miner3', 0, 'cart-third', 1000);
-assert.equal(minerCapacity(thirdWithCart.extraMiners.miner3), 25); assert.equal(minerCapacity(thirdWithCart.miner), 5); assert.equal(thirdWithCart.specialCards.length, 0);
-const thirdUnequipped = setMinerSpecialCard(thirdWithCart, 'miner3', 0, null, 1000);
-assert.equal(minerCapacity(thirdUnequipped.extraMiners.miner3), 5); assert.equal(thirdUnequipped.specialCards[0].id, 'cart-third');
-const thirdUpgraded = upgradeMinerInGame(thirdHired, 'miner3', 'speed', 1000);
-assert.equal(thirdUpgraded.extraMiners.miner3.speed, 1); assert.equal(thirdUpgraded.miner2.speed, 0);
-const thirdWithOre = { ...thirdUpgraded, extraMiners: { ...thirdUpgraded.extraMiners, miner3: { ...thirdUpgraded.extraMiners.miner3, ores: ['gold_ore'] } } };
-const thirdCollected = collectMinerOres(thirdWithOre, 1000, 'miner3');
-assert.deepEqual(thirdCollected.extraMiners.miner3.ores, []); assert(thirdCollected.backpack.includes('junk:gold_ore'));
-const restoredThird = migrateGame(JSON.parse(JSON.stringify(thirdUpgraded)));
-assert.equal(restoredThird.extraMiners.miner3.speed, 1);
-assert.equal(newGame(restoredThird.level, restoredThird.cards, restoredThird.gold, restoredThird.backpack, restoredThird.crew, restoredThird).extraMiners.miner3.speed, 1);
-assert.strictEqual(hireMiner({ ...teamHired, level: 10, gold: 1000 }, 'miner4', 1000).extraMiners.miner4, undefined);
 
-const miner = advanceMiner({ recruited: true, ores: [], capacity: 2, speed: 0, luck: 0, nextMineAt: 1000 }, 500000);
-assert.equal(miner.ores.length, 2); assert.equal(miner.nextMineAt, null);
+
+const parseWorkerTime = text => { const [minutes, seconds] = text.split(':').map(Number); return minutes * 60 + seconds; };
+
+
 const legacyRelic = { id: 'fused-old', name: 'Fused Battery + Ring', slot: 'Relic', price: 90, effects: { battery: .75, blood_ring: .75 } };
 const savedFusion = migrateGame(JSON.parse(JSON.stringify({ ...newGame(), fusedRelics: [legacyRelic], ownedGear: [legacyRelic.id], equipment: [legacyRelic.id] })));
 assert.equal(relicStrength(savedFusion, 'battery'), .75);
@@ -379,7 +322,6 @@ const milestoneBase = newGame(); const milestoneState = autosaveMilestoneState(m
 assert(!isAutosaveMilestone(null, milestoneState));
 assert(!isAutosaveMilestone(milestoneState, autosaveMilestoneState({ ...milestoneBase, gold: milestoneBase.gold + 1 })));
 assert(isAutosaveMilestone(milestoneState, autosaveMilestoneState({ ...milestoneBase, cards: [...milestoneBase.cards, { id: 'found', role: 'slash' }] })));
-assert(isAutosaveMilestone(milestoneState, autosaveMilestoneState({ ...milestoneBase, specialCards: [{ id: 'special-found', role: 'drill' }] })));
 assert(isAutosaveMilestone(milestoneState, autosaveMilestoneState({ ...milestoneBase, pets: [{ instanceId: 'hatched', name: 'Pip' }] })));
 assert(isAutosaveMilestone(milestoneState, autosaveMilestoneState({ ...milestoneBase, eggs: [{ id: 'egg-found' }] })));
 assert(isAutosaveMilestone(milestoneState, autosaveMilestoneState({ ...milestoneBase, reward: { gained: 10 } })));
@@ -390,7 +332,21 @@ assert(isAutosaveMilestone(pendingMilestone, autosaveMilestoneState({ ...milesto
 assert(isAutosaveMilestone(pendingMilestone, autosaveMilestoneState({ ...milestoneBase, pendingPack: [{ id: 'pack-reward' }], pendingEggPack: [] })));
 const capacityGame = { ...newGame(), gold: 1000 };
 const storageUpgrade = buyCapacityUpgrade(capacityGame, 'storage');
-assert.equal(storageUpgrade.bagCapacity, capacityGame.bagCapacity + 5); assert.equal(storageUpgrade.gold, 960);
+assert.equal(capacityGame.bagCapacity, 9);
+assert.equal(storageUpgrade.bagCapacity, 12); assert.equal(storageUpgrade.gold, 960);
+let expanded = storageUpgrade;
+for (const capacity of [16, 20, 25]) {
+  expanded = buyCapacityUpgrade(expanded, 'storage');
+  assert.equal(expanded.bagCapacity, capacity);
+}
+assert.strictEqual(buyCapacityUpgrade(expanded, 'storage'), expanded);
+assert.equal(migrateGame({ ...newGame(), bagCapacity: 10 }).bagCapacity, 9);
+assert.equal(migrateGame({ ...newGame(), bagCapacity: 10, backpack: Array(10).fill('junk:old_boot') }).bagCapacity, 12);
+const copperForTrash = { ...newGame(), ownedGear: ['copper_chest'], equipment: ['copper_chest'] };
+const trashedCopper = trashInventoryItem(copperForTrash, { kind: 'equipped', id: 'copper_chest' });
+assert.deepEqual(trashedCopper.equipment, []);
+assert.deepEqual(trashedCopper.ownedGear, []);
+assert.strictEqual(trashInventoryItem(trashedCopper, { kind: 'equipped', id: 'copper_chest' }), trashedCopper);
 const petSlotUpgrade = buyCapacityUpgrade(capacityGame, 'pet'); assert.equal(petSlotUpgrade.petSlots, 2); assert.equal(petSlotUpgrade.gold, 700);
 const thirdPetSlot = buyCapacityUpgrade(petSlotUpgrade, 'pet'); assert.equal(thirdPetSlot.petSlots, 3); assert.equal(thirdPetSlot.gold, 200); assert.strictEqual(buyCapacityUpgrade(thirdPetSlot, 'pet'), thirdPetSlot);
 assert.strictEqual(buyCapacityUpgrade({ ...capacityGame, gold: 299 }, 'pet').petSlots, 1);
@@ -401,33 +357,102 @@ assert.equal(thirdRelic.relicSlots, 3); assert.equal(thirdRelic.gold, 200);
 assert.strictEqual(buyCapacityUpgrade(thirdRelic, 'relic'), thirdRelic);
 assert.strictEqual(buyCapacityUpgrade({ ...capacityGame, gold: 0 }, 'storage').bagCapacity, capacityGame.bagCapacity);
 
-assert.equal(minerLocation({ recruited: false, ores: [], capacity: 5 }, 'cave', false), null);
-assert.equal(minerLocation({ recruited: false, ores: [], capacity: 5 }, 'cave', true), 'cave');
-assert.equal(minerLocation({ recruited: true, ores: [], capacity: 5 }, 'cave', false), 'cave');
-assert.equal(minerLocation({ recruited: true, ores: ['ore'], capacity: 1 }, 'cave', true), null);
-assert.equal(minerLocation({ recruited: true, ores: ['ore'], capacity: 1 }, 'base', false), 'base');
-assert.equal(minerLocation({ recruited: true, ores: [], capacity: 1 }, 'base', false), null);
-const oldStored = reenterArea({ roster: [{ id: 0 }, { id: 1 }], defeatedUntil: { 0: 1, 1: Date.now() + 10000 } });
-assert.deepEqual(Object.keys(oldStored.defeatedUntil), ['1']);
+
 Math.random = oldRandom;
 for (let i = 0; i < 50; i++) { const chests = createChests('field'); assert(chests.length <= 3); assert(chests.every(chest => chest.x >= 18 && chest.x <= 86)); const pet = rollPet('common'); assert(petCatalog.some(p => p.id === pet.id)); }
 console.log('Core progression checks passed: pet tiers and weights, level points, quest progress, gold bonus, save migration and chest bounds.');
 
-// Defeat charges once and preserves the player's long-term progress.
-const beforeDefeat = { ...newGame(4), gold: 103, xp: 37, health: 0, skills: { energy: 1 }, skillPoints: 2, backpack: ['junk:gold_ore'], eggs: ['rare'], specialCards: [{ id: 'drill-1', role: 'drill' }], miner: { ...newGame().miner, recruited: true, ores: ['iron_ore'] }, worldAreas: { field: { roster: [{ id: 1 }], defeatedUntil: {} } } };
+// Defeat ends the run and freezes the stats. Older snapshots of the same run open the report.
+const beforeDefeat = { ...createRun(false), level: 4, gold: 103, health: 0, enemyAppearance: { area: 'tower', towerFloor: 4 }, worldAreas: { field: {}, tower: { floor: 4 } }, questProgress: { enemies: 8, chests: 2 }, questClaimed: { level_2: true } };
 const defeated = defeatPlayer(beforeDefeat);
-assert.equal(defeated.gold, 83); assert.equal(defeated.defeatGoldLoss, 20);
-assert.equal(defeatPlayer(defeated).gold, 83);
-const recovered = recoverDefeatedPlayer(defeated);
-for (const key of ['level', 'xp', 'skills', 'skillPoints', 'cards', 'backpack', 'eggs', 'specialCards', 'miner', 'worldAreas']) assert.deepEqual(recovered[key], beforeDefeat[key], key);
-assert.equal(recovered.gold, 83); assert.equal(recovered.health, Math.ceil(recovered.maxHealth * .25)); assert.equal(recovered.result, null);
-assert.equal(defeatPlayer({ ...beforeDefeat, gold: 0 }).gold, 0);
+assert.equal(defeated.result, 'You lost!');
+assert.equal(defeated.phase, 'finished');
+assert.equal(defeated.health, 0);
+assert.deepEqual(defeated.deathReport, { level: 4, gold: 103, enemies: 8, chests: 2, quests: 1, area: 'The Tower', areas: 2, rooms: 0, towerFloor: 4 });
+assert.strictEqual(defeatPlayer(defeated), defeated);
+const endedRunStorage = new Map([[endedRunKey(beforeDefeat.runId), JSON.stringify(defeated.deathReport)]]);
+const fakeRunStorage = { getItem: key => endedRunStorage.get(key) ?? null };
+const earlierRun = { scene: 'base', game: createRun(false) };
+earlierRun.game.runId = beforeDefeat.runId;
+const endedReload = restoreRunState(earlierRun, fakeRunStorage).game;
+assert.equal(endedReload.result, 'You lost!');
+assert.deepEqual(endedReload.deathReport, defeated.deathReport);
+assert.equal(restoreRunState({ scene: 'base', game: createRun(false) }, fakeRunStorage).game.result, null);
+assert.equal(restoreRunState({ scene: 'battle', game: { ...beforeDefeat, result: null } }, fakeRunStorage).game.result, 'You lost!');
+const guidedStart = createRun(false);
+const skippedStart = createRun(true);
+assert.equal(guidedStart.level, 1);
+assert.equal(skippedStart.level, 5);
+assert.deepEqual(skippedStart.introducedNpcs, { Merchant: true, Upgrade: true, Blacksmith: true, Pets: true });
+
+assert.equal(skippedStart.farmers, undefined);
+assert.deepEqual(activeQuests(skippedStart), []);
+assert.equal(activeQuests(guidedStart).length, 0);
+assert.equal(skippedStart.cards.find(card => card.role === 'slash').level, 2);
+assert(skippedStart.backpack.includes('gear:copper_chest'));
+assert.equal(skippedStart.eggs[0].type, 'rare');
+assert(eggReady(skippedStart.eggs[0]));
+assert.equal(merchantHasNews(skippedStart), false);
+assert.match(areaAccessMessage(skippedStart, 'cave'), /closed/);
+assert.equal(areaAccessMessage(skippedStart, skippedStart.route.order[0]), '');
+assert.match(areaAccessMessage(guidedStart, guidedStart.route.order[0]), /level 5/);
+assert.deepEqual(Object.keys(guidedStart.introducedNpcs), ['Merchant']);
+const tutorialSlash = { ...shopCards[0], stockId: 'tutorial-slash' };
+let rescueRun = { ...purchaseMerchantCard(guidedStart, tutorialSlash), tutorial: { ...guidedStart.tutorial, bought: true, rescueBriefed: true }, worldAreas: { cave: createRockyRoom(1) } };
+assert.equal(areaAccessMessage(rescueRun, 'cave'), '');
+for (const [i, npc] of ['Upgrade', 'Blacksmith', 'Pets'].entries()) {
+  const n = i + 1;
+  const room = rescueRun.worldAreas.cave;
+  assert.equal(room.tutorialRoom, n);
+  assert.equal(room.roster.length, [1, 2, 1][i]);
+  assert.strictEqual(completeRockyRescue(rescueRun, n), rescueRun);
+  for (const enemy of room.roster) {
+    assert.equal(enemy.level, n === 3 ? 2 : 1);
+    assert(n === 3 ? enemy.health === 20 : enemy.health >= 10 && enemy.health <= 15);
+    const afterFight = awardVictory({ ...rescueRun, enemyAppearance: { ...enemy, area: 'cave' } });
+    assert.equal(afterFight.gold - rescueRun.gold, 56);
+    rescueRun = afterFight;
+  }
+  assert.strictEqual(completeRockyRescue(rescueRun, n), rescueRun);
+  const lesson = beginRockyLesson(rescueRun, n);
+  assert.equal(lesson.tutorial.rescueLesson, 'practice');
+  assert.strictEqual(beginRockyLesson(lesson, n), lesson);
+  if (n === 3) {
+    const [egg] = lesson.eggs;
+    assert.equal(egg.type, 'rare');
+    assert(eggReady(egg));
+    rescueRun = finishHatch(lesson, 0, egg, rollPet(egg), Date.now());
+    assert.equal(rescueRun.pets.length, 1);
+    assert.equal(rescueRun.gold, lesson.gold);
+  } else {
+    rescueRun = practiceRockyLesson(lesson);
+    if (n === 1) assert.equal(rescueRun.cards.find(card => card.role === 'slash').level, 2);
+    else assert(rescueRun.backpack.includes('gear:copper_chest'));
+    assert.equal(rescueRun.gold, lesson.gold);
+  }
+  const before = rescueRun;
+  rescueRun = completeRockyRescue(rescueRun, n);
+  assert.equal(rescueRun.introducedNpcs[npc], true);
+  assert.equal(rescueRun.gold - before.gold, [75, 100, 125][i]);
+  assert.strictEqual(completeRockyRescue(rescueRun, n), rescueRun);
+  if (n < 3) assert.match(areaAccessMessage(rescueRun, rescueRun.route.order[0]), /level 5/);
+}
+assert.equal(rescueRun.gold, skippedStart.gold);
+assert.equal(rescueRun.level, 5);
+assert.equal(rescueRun.tutorial.completed, true);
+assert.match(areaAccessMessage(rescueRun, 'cave'), /closed/);
+assert.equal(areaAccessMessage(rescueRun, rescueRun.route.order[0]), '');
+const retiredWorkerSave = migrateGame({ ...newGame(7), miner: { recruited: true }, specialCards: [{ role: 'drill' }], pendingPack: [{ role: 'drill', kind: 'special' }] });
+assert.equal(retiredWorkerSave.miner, undefined);
+assert.equal(retiredWorkerSave.specialCards, undefined);
+assert.deepEqual(retiredWorkerSave.pendingPack, []);
+assert.deepEqual(retiredWorkerSave.introducedNpcs, skippedStart.introducedNpcs);
+
+assert.equal(newGame(6, skippedStart.cards, skippedStart.gold, [], [], skippedStart).runId, skippedStart.runId);
 
 const starting = newGame();
-assert.equal(starting.cards.length, 5); assert.equal(starting.cards.filter(card => card.role === 'blk').length, 2);
-assert(starting.cards.every(card => ['punch', 'kick', 'blk'].includes(card.role)));
+assert.deepEqual(starting.cards.map(card => card.role), ['blk', 'blk', 'blk', 'blk', 'jab', 'charge', 'nick', 'punch', 'kick']);
 assert(retiredCards.has('stomp')); assert(!migrateGame({ ...starting, cards: [...starting.cards, { id: 'old-stomp', role: 'stomp', value: 7 }] }).cards.some(card => card.role === 'stomp'));
-for (const role of ['jab', 'bash', 'nick']) assert.equal(cardCost(shopCards.find(card => card.role === role)), 1);
 const frost = { id: 'frost-test', role: 'frost', value: 5 };
 const frostStart = { ...newGame(), hand: [frost], enemyHealth: 50, energy: 3 };
 const frostHit = resolveBattleCard(frostStart, frost);
@@ -447,33 +472,36 @@ const sequence = values => () => values.shift() ?? 0;
 const commonPackCard = rollPackCard(0, sequence([.1, .5, 0, .1]));
 const uncommonPackCard = rollPackCard(1, sequence([.7, 0, .1]));
 const rarePackCard = rollPackCard(2, sequence([.9, 0, .1]));
-const specialPackCard = rollPackCard(3, sequence([.1, .01, 0, .1]));
-assert.equal(cardRarity(commonPackCard), 'common'); assert.equal(cardRarity(uncommonPackCard), 'uncommon');
-assert.equal(cardRarity(rarePackCard), 'rare'); assert.equal(specialPackCard.kind, 'special');
-const packBase = { ...newGame(), gold: 150, specialCards: [] };
-const addedPack = addPackToGame(packBase, [commonPackCard, specialPackCard]);
-assert.equal(addedPack.gold, 0); assert(!addedPack.cards.some(card => card.id === commonPackCard.id)); assert.equal(addedPack.pendingPack.length, 2);
-const collectedPack = resolvePackCards(addedPack, [commonPackCard.id, specialPackCard.id], 'collect'); assert(collectedPack.cards.some(card => card.id === commonPackCard.id)); assert(!collectedPack.cards.some(card => card.id === specialPackCard.id)); assert(collectedPack.specialCards.some(card => card.id === specialPackCard.id)); assert.equal(collectedPack.pendingPack.length, 0); assert.strictEqual(resolvePackCards(collectedPack, [commonPackCard.id], 'collect'), collectedPack);
-const soldPack = resolvePackCards(addedPack, [commonPackCard.id, specialPackCard.id], 'sell'); assert.equal(soldPack.gold, packCardSalePrice(commonPackCard) + packCardSalePrice(specialPackCard)); assert.equal(soldPack.pendingPack.length, 0); assert(!soldPack.cards.some(card => card.id === commonPackCard.id)); assert.strictEqual(addPackToGame(addedPack, [commonPackCard]), addedPack);
-const resumedPack = migrateGame(addedPack); assert.equal(resumedPack.pendingPack.length, 2); assert.equal(resolvePackCards(resumedPack, [specialPackCard.id], 'collect').specialCards.length, 1);
-assert.strictEqual(addPackToGame({ ...packBase, gold: 89 }, [specialPackCard]).gold, 89);
-
+assert.equal(cardRarity(commonPackCard), 'common');
+assert.equal(cardRarity(uncommonPackCard), 'uncommon');
+assert.equal(cardRarity(rarePackCard), 'rare');
+assert.equal(rollPackCard(3, sequence([.1, .01, 0])).kind, undefined);
+const packBase = { ...createRun(true), gold: 150 };
+const addedPack = addPackToGame(packBase, [commonPackCard, rarePackCard]);
+assert.equal(addedPack.gold, 0);
+assert.equal(addedPack.pendingPack.length, 2);
+assert(!addedPack.cards.some(card => card.id === commonPackCard.id));
+const collectedPack = resolvePackCards(addedPack, [commonPackCard.id, rarePackCard.id], 'collect');
+assert(collectedPack.cards.some(card => card.id === rarePackCard.id));
+assert.equal(collectedPack.pendingPack.length, 0);
+assert.strictEqual(resolvePackCards(collectedPack, [commonPackCard.id], 'collect'), collectedPack);
+const soldPack = resolvePackCards(addedPack, [commonPackCard.id, rarePackCard.id], 'sell');
+assert.equal(soldPack.gold, packCardSalePrice(commonPackCard) + packCardSalePrice(rarePackCard));
+assert.equal(soldPack.pendingPack.length, 0);
+assert.strictEqual(addPackToGame(addedPack, [commonPackCard]), addedPack);
+assert.equal(migrateGame(addedPack).pendingPack.length, 2);
+assert.equal(addPackToGame({ ...packBase, gold: 89 }, [rarePackCard]).gold, 89);
+const blockedPack = { ...createRun(false), gold: 1000 };
+assert.strictEqual(addPackToGame(blockedPack, [commonPackCard]), blockedPack);
 const blockCard = { id: 'block-test', role: 'blk', value: 7 };
 const blockBase = { ...newGame(), equipment: [], hand: [blockCard], block: 0, energy: 3 };
 assert.equal(resolveBattleCard(blockBase, blockCard).block, 14);
 assert.equal(resolveBattleCard({ ...blockBase, equipment: ['chest'] }, blockCard).block, 14);
 assert.equal(resolveBattleCard({ ...blockBase, block: 4 }, blockCard).block, 18);
-assert.equal(afterXpRewardStage({ reward: { leveled: true } }), 3);
-assert.equal(afterXpRewardStage({ reward: { leveled: false } }), 1);
 
-// Drill equipment changes the countdown speed, not the displayed work left.
-const timerBefore = { ...newGame().miner, recruited: true, ores: [], nextMineAt: 151000, specialSlots: [] };
-const timerGame = { ...newGame(), miner: timerBefore, specialCards: [{ id: 'drill-timer', role: 'drill' }] };
-const timerEquipped = setMinerSpecialCard(timerGame, 'miner', 0, 'drill-timer', 1000);
-assert.equal(minerTimer(timerBefore, 1000), minerTimer(timerEquipped.miner, 1000));
-assert.equal(minerTimer(timerBefore, 3000), '2:28'); assert.equal(minerTimer(timerEquipped.miner, 3000), '2:27');
-const timerRemoved = setMinerSpecialCard(timerEquipped, 'miner', 0, null, 3000);
-assert.equal(minerTimer(timerRemoved.miner, 3000), minerTimer(timerEquipped.miner, 3000));
+
+
+
 assert(nearTent(47)); assert(!nearTent(53));
 const commonUpgrade = { role: 'punch', value: 5, level: 1 };
 const sameUncommon = { ...commonUpgrade, rarity: 'uncommon' }, sameRare = { ...commonUpgrade, rarity: 'rare' }, sameLegendary = { ...commonUpgrade, rarity: 'legendary' };
@@ -486,43 +514,16 @@ const lockedSkills = { ...newGame(4), skillPoints: 10 }; assert.strictEqual(lear
 const allowedSkills = learnSkillInGame({ ...lockedSkills, level: 5 }, 'gold'); assert.equal(allowedSkills.skills.gold, 1); assert.equal(allowedSkills.skillPoints, 8);
 const introSaved = newGame(5, null, 10, [], [], { skillsIntroduced: true }); assert.equal(introSaved.skillsIntroduced, true);
 
-// Miner special cards cannot stack and upgrades belong to each card.
-const specialOwner = { ...newGame(4), gold: 1000, miner: { ...newGame().miner, recruited: true, cardSlotCount: 2, nextMineAt: 151000, specialSlots: [{ id: 'drill-one', role: 'drill' }, null] }, specialCards: [{ id: 'drill-two', role: 'drill' }, { id: 'cart-one', role: 'cart' }, { id: 'clover-one', role: 'clover' }] };
-assert.strictEqual(setMinerSpecialCard(specialOwner, 'miner', 1, 'drill-two', 1000), specialOwner);
-const differentEquipped = setMinerSpecialCard(specialOwner, 'miner', 1, 'cart-one', 1000); assert.equal(minerCapacity(differentEquipped.miner), 25);
-assert.equal(specialUpgradeCost({ role: 'cart' }), 100); assert.equal(specialUpgradeCost({ role: 'drill' }), 200); assert.equal(specialUpgradeCost({ role: 'clover' }), null);
-const poweredDrill = upgradeSpecialCard(differentEquipped, 'drill-one', 1000);
-assert.equal(poweredDrill.gold, 800); assert.equal(poweredDrill.miner.specialSlots[0].level, 2); assert.equal(minerDrillMultiplier(poweredDrill.miner), 1.55);
-assert.equal(minerTimer(poweredDrill.miner, 1000), minerTimer(differentEquipped.miner, 1000));
-const poweredCart = upgradeSpecialCard(poweredDrill, 'cart-one', 1000); assert.equal(minerCapacity(poweredCart.miner), 30); assert.equal(poweredCart.gold, 700);
-assert.equal(specialCardDescription(poweredCart.miner.specialSlots[1]), 'Miner storage +25.');
-const freeCardUpgrade = upgradeSpecialCard(poweredCart, 'drill-two', 1000); assert.equal(freeCardUpgrade.specialCards.find(card => card.id === 'drill-two').level, 2);
-assert.strictEqual(upgradeSpecialCard(freeCardUpgrade, 'clover-one', 1000), freeCardUpgrade);
-const restoredUpgrades = migrateGame(JSON.parse(JSON.stringify(poweredCart))); assert.equal(minerCapacity(restoredUpgrades.miner), 30); assert.equal(minerDrillMultiplier(restoredUpgrades.miner), 1.55);
-const legacyDuplicates = { ...poweredCart.miner, specialSlots: [{ role: 'cart', level: 2 }, { role: 'cart', level: 4 }] }; assert.equal(minerCapacity(legacyDuplicates), 30);
-let leavingMiner = advanceCaveMiner({ x: 50, phase: 'working', moving: false }, true); assert.equal(leavingMiner.phase, 'leaving'); assert(leavingMiner.x > 50);
-while (leavingMiner.phase === 'leaving') leavingMiner = advanceCaveMiner(leavingMiner, true); assert.equal(leavingMiner.phase, 'hidden');
-assert.equal(advanceCaveMiner(null, true).phase, 'hidden');
 
-// Miner card slots are purchased per miner and retain legacy equipped slots.
-const slotBase = { ...newGame(3), gold: 1600, miner: { ...newGame().miner, recruited: true }, specialCards: [{ id: 'slot-cart', role: 'cart' }] };
-assert.equal(minerSlotCount(slotBase.miner), 1); assert.strictEqual(setMinerSpecialCard(slotBase, 'miner', 1, 'slot-cart'), slotBase);
-const slotTwo = buyMinerCardSlot(slotBase, 'miner'); assert.equal(slotTwo.gold, 1100); assert.equal(minerSlotCount(slotTwo.miner), 2);
-const slotThree = buyMinerCardSlot(slotTwo, 'miner'); assert.equal(slotThree.gold, 100); assert.equal(minerSlotCount(slotThree.miner), 3);
-assert.strictEqual(buyMinerCardSlot(slotThree, 'miner'), slotThree);
-assert.strictEqual(buyMinerCardSlot({ ...slotBase, gold: 499 }, 'miner').gold, 499);
-const equippedThird = setMinerSpecialCard(slotThree, 'miner', 2, 'slot-cart'); assert.equal(equippedThird.miner.specialSlots[2].id, 'slot-cart');
-const savedSlots = migrateGame(JSON.parse(JSON.stringify(equippedThird))); assert.equal(minerSlotCount(savedSlots.miner), 3); assert.equal(savedSlots.miner.specialSlots[2].id, 'slot-cart');
-const legacySlots = { ...slotBase, miner: { ...slotBase.miner, cardSlotCount: undefined, specialSlots: [null, { id: 'legacy-cart', role: 'cart' }] } };
-assert.equal(minerSlotCount(legacySlots.miner), 2); assert.equal(minerSlotCount(setMinerSpecialCard(legacySlots, 'miner', 1, null).miner), 2);
-assert.equal(specialUpgradeCost({ role: 'cart', level: 2 }), 125); assert.equal(specialUpgradeCost({ role: 'cart', level: 3 }), 157);
-assert.equal(specialUpgradeCost({ role: 'drill', level: 2 }), 250); assert.equal(specialUpgradeCost({ role: 'drill', level: 3 }), 313);
+
+
+
 const upgradedFrost = { id: 'frost-up', role: 'frost', value: 7, level: 2 };
 const frostAfterUpgrade = resolveBattleCard({ ...newGame(), hand: [upgradedFrost], enemyHealth: 50 }, upgradedFrost); assert.equal(frostAfterUpgrade.enemyHealth, 43); assert.equal(frostAfterUpgrade.weakTurns, 1);
 assert.equal(newGame().cards.filter(card => card.role === 'blk').every(card => card.value === 5), true);
 const legacyCardSave = { ...newGame(), cardBalanceVersion: undefined, cards: [{ id: 'old-frost', role: 'frost', value: 4, level: 2 }, { id: 'old-block', role: 'blk', value: 9, level: 2 }], hand: [], draw: [], discard: [] };
 const migratedCards = migrateGame(legacyCardSave); assert.equal(migratedCards.cards[0].value, 7); assert.equal(migratedCards.cards[1].value, 5); assert.equal(migratedCards.cards[1].level, 1); assert.deepEqual(migrateGame(migratedCards).cards, migratedCards.cards);
-const noChests = createChests('field', () => .5, 3); assert.equal(noChests.length, 0); const rareChests = createChests('cave', () => .005, 3); assert.equal(rareChests.length, 3); assert(rareChests.every(chest => chest.direction === 'left' && chest.rare)); const normalChests = createChests('field', () => .03, 2); assert.equal(normalChests.length, 2); assert(normalChests.every(chest => !chest.rare)); const pendingChestArea = { capacity: 2, chests: [], nextRollAt: 600000 }; assert.equal(updateChestArea('field', pendingChestArea, 599999, () => .03).chests.length, 0); const spawnedChestArea = updateChestArea('field', pendingChestArea, 600000, () => .03); assert.equal(spawnedChestArea.chests.length, 2); assert.equal(updateChestArea('field', spawnedChestArea, 1200000, () => .03).chests.length, 2);
+const noChests = createChests('field', () => .5, 3); assert.equal(noChests.length, 0); assert.deepEqual(createChests('cave', () => 0, 3), []); const rareChests = createChests('field', () => .005, 3); assert.equal(rareChests.length, 3); assert(rareChests.every(chest => chest.rare)); const normalChests = createChests('field', () => .03, 2); assert.equal(normalChests.length, 2); assert(normalChests.every(chest => !chest.rare)); const pendingChestArea = { capacity: 2, chests: [], nextRollAt: 600000 }; assert.equal(updateChestArea('field', pendingChestArea, 599999, () => .03).chests.length, 0); const spawnedChestArea = updateChestArea('field', pendingChestArea, 600000, () => .03); assert.equal(spawnedChestArea.chests.length, 2); assert.equal(updateChestArea('field', spawnedChestArea, 1200000, () => .03).chests.length, 2);
 
 // Breeding rarity odds.
 assert.deepEqual(pairOdds('common', 'common'), { common: 80, rare: 20, legendary: 0 });
@@ -556,22 +557,22 @@ while (partyAttack.phase === 'pet-attack') { partyAttackCues.push([partyAttack.p
 assert.deepEqual(partyAttackCues, [['attack', 0], ['drain', 1]]); assert.equal(partyAttack.enemyHealth, 20 - petEffectiveTraits(partyPets[0]).attack - petEffectiveTraits(partyPets[1]).drain); assert.equal(partyAttack.health, 50 + petEffectiveTraits(partyPets[1]).drain); Math.random = oldRandomParty;
 const extraDrawParty = { ...party, pets: party.pets.map(pet => ({ ...pet, drawChance: 50 })), hand: [], discard: [], draw: Array.from({ length: 8 }, (_, i) => ({ role: 'punch', value: 5, id: `party-draw-${i}` })) };
 const drawPartyRandom = Math.random; Math.random = () => 0; let partyDraw = startPlayerTurn(extraDrawParty); while (partyDraw.phase === 'pet-block') partyDraw = finishPetBlock(partyDraw); Math.random = drawPartyRandom;
-assert.equal(partyDraw.petExtraHand, 1); assert.equal(partyDraw.hand.length, 4);
+assert.equal(partyDraw.petExtraHand, 1); assert.equal(partyDraw.hand.length, 5);
 const secondOnly = equipPetInSlot(party, 0, null); assert.deepEqual(equippedPetIndexes(secondOnly), [null, 1, 2]); assert.equal(activePet(secondOnly).block, petEffectiveTraits(partyPets[1]).block);
 const restoredParty = migrateGame(JSON.parse(JSON.stringify(party))); assert.deepEqual(equippedPetIndexes(restoredParty), [0, 1, 2]);
 const soldParty = sellPetFromGame(party, 1); assert.deepEqual(equippedPetIndexes(soldParty), [0, null, 1]);
 const combatStart = { ...newGame(), pets: [bothPet], activePet: 0, enemyHealth: 20, health: 100, block: 0, hand: [], enemyMove: { damage: 5, hits: 1 } };
 const beforeCards = startPlayerTurn(combatStart); assert.equal(beforeCards.phase, 'pet-block'); assert.equal(beforeCards.block, 0); assert.equal(beforeCards.hand.length, 0); assert.equal(beforeCards.petCue.block, petEffectiveTraits(bothPet).block);
-const playerTurn = finishPetBlock(beforeCards); assert.equal(playerTurn.phase, 'player'); assert.equal(playerTurn.hand.length, 3); assert.equal(playerTurn.petCue, null);
+const playerTurn = finishPetBlock(beforeCards); assert.equal(playerTurn.phase, 'player'); assert.equal(playerTurn.hand.length, 4); assert.equal(playerTurn.petCue, null);
 const petAttackTurn = startPetAttack({ ...playerTurn, hand: [] }); assert.equal(petAttackTurn.phase, 'pet-attack'); assert.equal(petAttackTurn.enemyHealth, 20); assert.equal(petAttackTurn.petCue.attack, petEffectiveTraits(bothPet).attack);
 const enemyTurn = resolvePetAttack(petAttackTurn); assert.equal(enemyTurn.phase, 'enemy'); assert.equal(enemyTurn.enemyHealth, 20 - petEffectiveTraits(bothPet).attack);
 const afterEnemy = resolveEnemyTurn(enemyTurn); assert.equal(afterEnemy.health, 100 - Math.max(0, 5 - petEffectiveTraits(bothPet).block)); assert.equal(afterEnemy.block, 0); assert.equal(afterEnemy.enemyHealth, 20 - petEffectiveTraits(bothPet).attack);
 const lethalPet = resolvePetAttack(startPetAttack({ ...playerTurn, enemyHealth: petEffectiveTraits(bothPet).attack })); assert.equal(lethalPet.phase, 'pet-victory'); assert.equal(lethalPet.enemyHealth, 0); assert.equal(lethalPet.result, null);
-const attackOnly = startPlayerTurn({ ...combatStart, pets: [{ attack: 4 }] }); assert.equal(attackOnly.phase, 'player'); assert.equal(attackOnly.hand.length, 3);
+const attackOnly = startPlayerTurn({ ...combatStart, pets: [{ attack: 4 }] }); assert.equal(attackOnly.phase, 'player'); assert.equal(attackOnly.hand.length, 4);
 const blockOnly = startPetAttack({ ...playerTurn, pets: [{ block: 3 }] }); assert.equal(blockOnly.phase, 'enemy');
 const cardPool = Array.from({ length: 8 }, (_, i) => ({ role: 'punch', value: 5, id: `limit-${i}` }));
-const drawBase = { ...newGame(), cards: cardPool, hand: [], draw: cardPool, discard: [] }; assert.equal(drawCards(drawBase, 8).hand.length, 3);
-assert.equal(drawCards({ ...drawBase, skills: { hand: 1 } }, 8).hand.length, 4); assert.equal(drawCards({ ...drawBase, skills: { hand: 3 } }, 8).hand.length, 6);
+const drawBase = { ...newGame(), cards: cardPool, hand: [], draw: cardPool, discard: [] }; assert.equal(drawCards(drawBase, 8).hand.length, 4);
+assert.equal(drawCards({ ...drawBase, skills: { hand: 1 } }, 8).hand.length, 5); assert.equal(drawCards({ ...drawBase, skills: { hand: 3 } }, 8).hand.length, 7);
 const noticeGame = { ...newGame(5), skillPoints: 2, skillNoticeVersion: 1, skillNoticeSeenAt: 0, skills: {} };
 assert(showSkillNotice(noticeGame));
 const noticeChecked = acknowledgeSkillNotice(noticeGame); assert(!showSkillNotice(noticeChecked));
@@ -585,9 +586,9 @@ assert(!showSkillNotice({ ...noticeGame, skillPoints: 100, skills: Object.fromEn
 const levelUpNotice = awardVictory({ ...noticeChecked, xp: xpNeeded(5) - 1, result: null });
 assert(levelUpNotice.skillNoticeVersion > noticeChecked.skillNoticeVersion); assert(showSkillNotice(levelUpNotice));
 const savedNotice = newGame(noticeChecked.level, noticeChecked.cards, noticeChecked.gold, noticeChecked.backpack, noticeChecked.crew, noticeChecked); assert.equal(savedNotice.skillNoticeSeenAt, 1); assert(!showSkillNotice(savedNotice));
-assert.equal(skillCost('hand', 0), 2); assert.equal(handLimit({ skills: {} }), 3);
+assert.equal(skillCost('hand', 0), 2); assert.equal(handLimit({ skills: {} }), 4);
 const oldLargeHand = { ...drawBase, hand: cardPool.slice(0, 5), draw: cardPool.slice(5) };
-const migratedHand = migrateGame(oldLargeHand); assert.equal(migratedHand.hand.length, 3); assert.equal(migratedHand.draw.length, 5);
+const migratedHand = migrateGame(oldLargeHand); assert.equal(migratedHand.hand.length, 4); assert.equal(migratedHand.draw.length, 4);
 const rngBeforeLevels = Math.random; Math.random = () => .5;
 const levelFour = { ...newGame(4), xp: xpNeeded(4) - 1, skillPoints: 4 }; const levelFive = awardVictory(levelFour);
 assert.equal(levelFive.level, 5); assert.equal(levelFive.skillPoints, 2); assert.equal(levelFive.reward.skillPointsGained, 2);
@@ -613,7 +614,7 @@ assert.equal(PACKS.standard.price, 150); assert.equal(PACKS.premium.price, 300);
 for (const [type, roll, rarity] of [['standard', .0, 'common'], ['standard', .6, 'uncommon'], ['standard', .85, 'rare'], ['standard', .97, 'epic'], ['premium', .4, 'uncommon'], ['premium', .7, 'rare'], ['premium', .9, 'epic'], ['premium', .98, 'legendary']]) { const random = sequence([roll, .5, 0, .5]); assert.equal(cardRarity(rollPackCard(0, random, type)), rarity); }
 for (const card of shopCards) { const rarity = cardRarity(card), price = cardBuyPrice(card); if (rarity === 'common') assert(price >= 25 && price <= 35); if (rarity === 'uncommon') assert(price >= 35 && price <= 50); if (rarity === 'rare') assert(price >= 50 && price <= 60); if (rarity === 'epic') assert(price >= 150 && price <= 200); assert.equal(cardSellPrice(card), Math.floor(price / 2)); }
 for (let i = 0; i < 100; i++) assert(rollMerchantStock().every(merchantCardAllowed));
-assert.strictEqual(addPackToGame({ ...newGame(), gold: 199 }, [], 'premium').gold, 199); assert.equal(addPackToGame({ ...newGame(), gold: 300 }, [], 'premium').gold, 0);
+assert.strictEqual(addPackToGame({ ...createRun(true), gold: 199 }, [], 'premium').gold, 199); assert.equal(addPackToGame({ ...createRun(true), gold: 300 }, [], 'premium').gold, 0);
 // Lightning and poison tick twice. Rock Sling upgrades hits rather than damage.
 const cloud = { id: 'cloud', role: 'lightning_cloud', value: 5 }, poison = { id: 'breath', role: 'poison_breath', value: 2 }, rocks = { id: 'rocks', role: 'rock_sling', value: 2 };
 const cardCombat = { ...newGame(), hand: [cloud, poison, rocks], enemyHealth: 100, energy: 10, enemyMove: { damage: 1, hits: 1 } };
@@ -628,12 +629,11 @@ const shadow = { id: 'shadow', role: 'shadow_duo', value: 3 }, strike = { id: 's
 const castShadow = resolveBattleCard({ ...cardCombat, hand: [shadow, strike], energy: 10 }, shadow); assert.equal(castShadow.shadowTurns, 3); assert.equal(castShadow.shadowUsed, true);
 const copySource = resolveBattleCard(castShadow, strike); assert.equal(copySource.shadowAttacks.length, 1); const beforeCopy = copySource.enemyHealth;
 const shadowPhase = startPetAttack({ ...copySource, hand: [], pets: [], activePet: null }); assert.equal(shadowPhase.phase, 'shadow-attack');
-const afterCopy = resolveShadowAttack(shadowPhase); assert.equal(afterCopy.enemyHealth, beforeCopy - copySource.shadowAttacks[0]); assert.equal(afterCopy.phase, 'enemy');
+const afterCopy = resolveShadowAttack(shadowPhase); assert.equal(afterCopy.enemyHealth, beforeCopy - copySource.shadowAttacks[0].damagePerHit); assert.equal(afterCopy.phase, 'enemy');
 const afterShadowEnemy = resolveEnemyTurn(afterCopy); assert.equal(afterShadowEnemy.shadowTurns, 2);
 const duplicateShadow = { ...afterShadowEnemy, phase: 'player', energy: 10, hand: [shadow] }; assert.strictEqual(resolveBattleCard(duplicateShadow, shadow), duplicateShadow);
 // Armor sets use their own material requirements, and diamonds are rare miner drops.
 for (const material of ['copper', 'gold', 'diamond']) for (const slot of ['helmet', 'chest', 'legs']) { const id = `${material}_${slot}`; assert(gearCatalog.some(item => item.id === id)); assert(gearOres[id][`${material}_ore`] > 0); }
-const diamondRandom = Math.random; Math.random = sequence([.1, .001, .5]); const diamondMiner = advanceMiner({ ...newGame().miner, recruited: true, ores: [], nextMineAt: 1000 }, 1000); Math.random = diamondRandom; assert.equal(diamondMiner.ores[0], 'diamond_ore');
 const oldPotions = migrateGame({ ...newGame(), backpack: ['health', 'energy', 'poison', 'junk:iron_ore'] }); assert.deepEqual(oldPotions.backpack, ['junk:iron_ore']);
 
 // The updated shop price cannot strand an older unfinished tutorial.
@@ -642,8 +642,11 @@ assert.equal(migrateGame({ ...grantedTutorial, gold: 2 }).gold, 2); assert.equal
 const shadowWithPet = startPetAttack({ ...copySource, hand: [], pets: [{ attack: 2 }], activePet: 0 }); assert.equal(shadowWithPet.phase, 'pet-attack'); const afterPetBeforeShadow = resolvePetAttack(shadowWithPet); assert.equal(afterPetBeforeShadow.phase, 'shadow-attack');
 const noPotions = newGame(1, null, 70, ['health', 'poison', 'junk:copper_ore']); assert.deepEqual(noPotions.backpack, ['junk:copper_ore']);
 
-const shadowRocks = resolveBattleCard({ ...cardCombat, shadowTurns: 2, shadowAttacks: [], hand: [rocks] }, rocks); assert.deepEqual(shadowRocks.shadowAttacks, [6, 6]);
-const firstRockEcho = resolveShadowAttack(startShadowAttack(shadowRocks)); assert.equal(firstRockEcho.phase, 'shadow-attack'); assert.deepEqual(firstRockEcho.shadowAttacks, [6]);
+const shadowRocks = resolveBattleCard({ ...cardCombat, shadowTurns: 2, shadowAttacks: [], hand: [rocks] }, rocks); assert.equal(shadowRocks.shadowAttacks.length, 1);
+const firstRockEcho = resolveShadowAttack(startShadowAttack(shadowRocks));
+assert.equal(firstRockEcho.phase, 'enemy');
+assert.equal(firstRockEcho.enemyHealth, shadowRocks.enemyHealth - 12);
+assert.deepEqual(firstRockEcho.shadowAttacks, []);
 
 // Bulk sales never touch the other vendor's stock, equipment, or eggs.
 const bulkGame = { ...newGame(), gold: 10, backpack: ['junk:bent_coin', 'junk:iron_ore', 'junk:old_boot', 'junk:diamond_ore', 'gear:helmet'], eggs: ['common'] };
@@ -661,7 +664,7 @@ assert.equal(cameraOffset(50), 0); assert.equal(cameraOffset(0), 20); assert.equ
 
 // Area populations gain two enemies without disturbing cooldowns or completed Rocky Pass.
 const areaRandom = Math.random; Math.random = () => 0;
-assert.equal(createEnemies('field').length, 5); assert.equal(createEnemies('cave').length, 3);
+assert.equal(createEnemies('field').length, 5); assert.equal(createEnemies('cave').length, 1);
 for (const area of ['desert', 'peaks', 'forest']) assert.equal(createEnemies(area).length, 5);
 const oldRoster = { roster: [{ id: 4, type: 'spider' }, { id: 9, type: 'goblin' }], defeatedUntil: { 4: 12345 } };
 const expandedRoster = expandAreaRoster('field', oldRoster, 3); assert.equal(expandedRoster.roster.length, 4); assert.deepEqual(expandedRoster.roster.slice(0, 2), oldRoster.roster);
@@ -672,15 +675,55 @@ const priorImage = globalThis.Image; let loadedImagePath; globalThis.Image = cla
 await preloadAreaImage('field'); assert.equal(loadedImagePath, '/maps/goblin_caves.jpg'); globalThis.Image = priorImage;
 
 // New card effects and common-card save migration.
-const newRoles = { focus: [0, 'uncommon'], triple_cut: [1, 'uncommon'], sweeping_blade: [1, 'uncommon'], blade_storm: [2, 'rare'], ember_shield: [1, 'rare'], spiral_orb: [2, 'common'], water_dance: [1, 'rare'], black_fist: [1, 'epic'], rubber_barrage: [2, 'epic'], quick_slash: [0, 'common'], twin_fang: [2, 'common'] };
+const newRoles = { focus: [0, 'uncommon'], triple_cut: [1, 'uncommon'], sweeping_blade: [1, 'uncommon'], blade_storm: [2, 'epic'], ember_shield: [1, 'rare'], spiral_orb: [2, 'common'], water_dance: [1, 'rare'], black_fist: [1, 'epic'], rubber_barrage: [2, 'legendary'], stab: [1, 'common'], sweep: [1, 'common'], aegis: [1, 'rare'], reaper: [2, 'rare'], tempest: [1, 'epic'], jab: [1, 'common'], bash: [2, 'common'], nick: [0, 'common'], spark: [0, 'rare'], str: [1, 'uncommon'], twin_fang: [2, 'common'] };
 for (const [role, [cost, rarity]] of Object.entries(newRoles)) { const card = shopCards.find(c => c.role === role); assert(card, role); assert.equal(cardCost(card), cost); assert.equal(cardRarity(card), rarity); }
-for (const [role, expected] of [['triple_cut', 9], ['sweeping_blade', 5], ['blade_storm', 12], ['spiral_orb', 15], ['water_dance', 10], ['black_fist', 20], ['rubber_barrage', 16], ['quick_slash', 3], ['twin_fang', 8]]) { const card = { ...shopCards.find(c => c.role === role), id: role }; const next = resolveBattleCard({ ...newGame(), hand: [card], draw: [], discard: [], enemyHealth: 200, energy: 5 }, card); assert.equal(next.enemyHealth, 200 - expected, role); if (role === 'black_fist') assert.equal(next.weakTurns, 1); }
+for (const [role, expected] of [['triple_cut', 9], ['sweeping_blade', 5], ['blade_storm', 12], ['spiral_orb', 15], ['water_dance', 10], ['black_fist', 20], ['rubber_barrage', 16], ['stab', 7], ['sweep', 5], ['spark', 12], ['jab', 8], ['bash', 13], ['nick', 4], ['twin_fang', 8]]) { const card = { ...shopCards.find(c => c.role === role), id: role }; const next = resolveBattleCard({ ...newGame(), hand: [card], draw: [], discard: [], enemyHealth: 200, energy: 5 }, card); assert.equal(next.enemyHealth, 200 - expected, role); if (role === 'black_fist') assert.equal(next.weakTurns, 1); }
 const shieldCard = { ...shopCards.find(c => c.role === 'ember_shield'), id: 'ember' }; assert.equal(resolveBattleCard({ ...newGame(), hand: [shieldCard], energy: 5 }, shieldCard).block, 15);
 for (const role of ['focus', 'water_dance']) { const card = { ...shopCards.find(c => c.role === role), id: role }; const drawCard = { role: 'kick', value: 6, id: 'draw-test' }; const after = resolveBattleCard({ ...newGame(), hand: [card], draw: [drawCard], discard: [], enemyHealth: 100, energy: 5 }, card); assert(after.hand.some(c => c.id === 'draw-test'), role); }
 const commonSaved = { ...newGame(), cards: [{ id: 'old-kick', role: 'kick', value: 20, level: 4 }, { id: 'old-slash', role: 'slash', value: 12, level: 2 }], hand: [{ id: 'old-kick', role: 'kick', value: 20, level: 4 }], draw: [], discard: [] }; const commonMigrated = migrateGame(commonSaved); assert.equal(commonMigrated.cards[0].value, 6); assert.equal(commonMigrated.cards[0].level, 1); assert.equal(commonMigrated.hand[0].value, 6); assert.equal(commonMigrated.cards[1].value, 12); assert.equal(commonMigrated.cards[1].level, 2);
 
-assert.equal(upgradeValue({ role: 'focus', value: 1 }), 2); assert.equal(upgradeValue({ role: 'blade_storm', value: 3 }), 4); assert.equal(upgradeValue({ role: 'triple_cut', value: 3 }), 4); assert.equal(upgradeValue({ role: 'ember_shield', value: 15 }), 19); assert.equal(upgradeValue({ role: 'rubber_barrage', value: 4 }), 5); assert.equal(cardHits({ role: 'rubber_barrage', hits: 5 }), 5);
-const upgradedBarrage = { role: 'rubber_barrage', value: 5, hits: 5, level: 2, id: 'up-barrage' }; assert.equal(resolveBattleCard({ ...newGame(), hand: [upgradedBarrage], enemyHealth: 100, energy: 3 }, upgradedBarrage).enemyHealth, 75);
+assert.equal(upgradeValue({ role: 'focus', value: 1 }), 2); assert.equal(upgradeValue({ role: 'blade_storm', value: 3 }), 4); assert.equal(upgradeValue({ role: 'triple_cut', value: 3 }), 4); assert.equal(upgradeValue({ role: 'ember_shield', value: 15 }), 19); assert.equal(upgradeValue({ role: 'rubber_barrage', value: 4 }), 5); assert.equal(cardHits({ role: 'rubber_barrage', value: 5, hits: 5, level: 2 }), 6);
+const upgradedBarrage = { role: 'rubber_barrage', value: 5, hits: 5, level: 2, id: 'up-barrage' }; assert.equal(resolveBattleCard({ ...newGame(), hand: [upgradedBarrage], enemyHealth: 100, energy: 3 }, upgradedBarrage).enemyHealth, 70);
+
+const stormLevelTwo = { ...shopCards.find(card => card.role === 'blade_storm'), id: 'storm-l2', value: 4, level: 2 };
+assert.equal(cardHits(stormLevelTwo), 4);
+assert.equal(attackDamagePerHit(newGame(), stormLevelTwo), 5);
+assert.equal(attackDamagePerHit(newGame(), { ...stormLevelTwo, level: undefined }), 5);
+const shieldLevelTwo = { ...shieldCard, id: 'ember-l2', value: upgradeValue(shieldCard), level: 2 };
+const afterCastingShield = resolveBattleCard({ ...newGame(), hand: [shieldLevelTwo, stormLevelTwo], energy: 5 }, shieldLevelTwo);
+assert.equal(afterCastingShield.emberShield, 16);
+assert.equal(afterCastingShield.block, 19);
+const afterSkipping = endPlayerTurn(afterCastingShield);
+assert.equal(afterSkipping.phase, 'enemy');
+assert.deepEqual(afterSkipping.hand, []);
+assert(afterSkipping.discard.some(card => card.id === stormLevelTwo.id));
+assert.strictEqual(endPlayerTurn(afterSkipping), afterSkipping);
+
+const emberTest = { ...afterSkipping, enemyMove: { name: 'Two hits', damage: 25, hits: 2 }, enemyHealth: 100, block: 5 };
+const emberFirstHit = resolveEnemyTurn(emberTest);
+assert.equal(emberFirstHit.playerDamage, 20);
+assert.equal(emberFirstHit.emberReturnDamage, 4);
+const emberSecondHit = resolveEnemyTurn(emberFirstHit);
+assert.equal(emberSecondHit.emberReturnDamage, 4);
+assert.equal(emberSecondHit.enemyHealth, 92);
+assert.equal(startPlayerTurn(advanceEnemyQueue(emberSecondHit)).emberShield, 0);
+const shieldFullBlock = resolveEnemyTurn({ ...emberTest, block: 50 });
+assert.equal(shieldFullBlock.playerDamage, 0);
+assert.equal(shieldFullBlock.emberReturnDamage, 4);
+const secondBlockedHit = resolveEnemyTurn(shieldFullBlock);
+assert.equal(secondBlockedHit.playerDamage, 0);
+assert.equal(secondBlockedHit.enemyHealth, 92);
+const shieldAndParry = resolveEnemyTurn({ ...emberTest, parry: 40 });
+assert.equal(shieldAndParry.playerDamage, 0);
+assert.equal(shieldAndParry.emberReturnDamage, 4);
+assert.equal(shieldAndParry.enemyHealth, 86);
+const emberKill = resolveEnemyTurn({ ...emberTest, enemyHealth: 3 });
+assert.equal(emberKill.phase, 'impact');
+assert.equal(advanceEnemyQueue(emberKill).result, 'You win!');
+const emberFoe = { ...readEnemy(emberTest), enemyHealth: 3 };
+const emberGroupKill = resolveEnemyTurn({ ...emberTest, battleEnemies: [emberFoe], targetEnemy: 0 });
+assert.equal(emberGroupKill.phase, 'impact');
+assert.equal(advanceEnemyQueue(emberGroupKill).result, 'You win!');
 
 // Relics cost gold only and retain ores when purchased.
 const noOreRelicGame = { ...newGame(), gold: 500, bagCapacity: 10, backpack: [], blacksmith: { ...newGame().blacksmith, relicStock: ['blood_ring'] } };
@@ -693,15 +736,14 @@ const decoy = makeBattleCard('decoy_log'); assert.equal(resolveBattleCard({ ...n
 const chain = makeBattleCard('judgement_chain'); const chainPlayed = resolveBattleCard({ ...newGame(), hand: [chain], enemyHealth: 100 }, chain); assert.equal(chainPlayed.enemyHealth, 95); assert.equal(chainPlayed.stunTurns, 2); let skip = resolveEnemyTurn({ ...chainPlayed, phase: 'enemy' }); assert.equal(skip.health, chainPlayed.health); assert.equal(skip.stunTurns, 1); skip = resolveEnemyTurn({ ...skip, phase: 'enemy' }); assert.equal(skip.health, chainPlayed.health); assert.equal(skip.stunTurns, 0);
 const sand = makeBattleCard('sand_coffin'); const sandPlayed = resolveBattleCard({ ...newGame(), hand: [sand], enemyHealth: 100 }, sand); assert.equal(sandPlayed.enemyHealth, 88); assert.equal(sandPlayed.stunTurns, 1);
 const palm = makeBattleCard('spark_palm'); const palmPlayed = resolveBattleCard({ ...newGame(), hand: [palm], enemyHealth: 100 }, palm); assert.equal(palmPlayed.enemyHealth, 93); assert.equal(palmPlayed.weakTurns, 1);
-const gum = makeBattleCard('elastic_gum'), slashy = { ...makeBattleCard('quick_slash'), id: 'quick' }; let gumGame = resolveBattleCard({ ...newGame(), hand: [gum, slashy], enemyHealth: 100, energy: 5 }, gum); assert.equal(gumGame.elasticAttacks, 3); gumGame = resolveBattleCard(gumGame, slashy); assert.equal(gumGame.enemyHealth, 92); assert.equal(gumGame.elasticAttacks, 2);
+const gum = makeBattleCard('elastic_gum'), slashy = { ...makeBattleCard('stab'), id: 'quick', value: 3 }; let gumGame = resolveBattleCard({ ...newGame(), hand: [gum, slashy], enemyHealth: 100, energy: 5 }, gum); assert.equal(gumGame.elasticAttacks, 3); gumGame = resolveBattleCard(gumGame, slashy); assert.equal(gumGame.enemyHealth, 92); assert.equal(gumGame.elasticAttacks, 2);
 const beast = makeBattleCard('beast_tails'); const beastDuplicate = { ...beast, id: 'another-beast' }; let beastGame = resolveBattleCard({ ...newGame(), hand: [beast, beastDuplicate], draw: [beastDuplicate], discard: [beastDuplicate], enemyHealth: 100, energy: 3 }, beast); assert(beastGame.beastUsed); assert.equal(beastGame.beastBlock, 1); for (const pile of ['hand', 'draw', 'discard']) assert(!beastGame[pile].some(card => card.role === 'beast_tails')); assert.equal(startPlayerTurn(beastGame).block, 1); assert(!migrateGame({ ...beastGame, draw: [beastDuplicate] }).draw.some(card => card.role === 'beast_tails'));
 const onceShadow = makeBattleCard('shadow_duo'); const shadowPlayed = resolveBattleCard({ ...newGame(), hand: [onceShadow], draw: [onceShadow], energy: 3 }, onceShadow); assert(!shadowPlayed.draw.some(card => card.role === 'shadow_duo')); assert(!shadowPlayed.discard.some(card => card.role === 'shadow_duo'));
 
 assert.equal(needsCardSaleConfirmation([{ role: "punch" }]), false); assert.equal(needsCardSaleConfirmation([{ role: "punch" }, { role: "slash" }]), true); assert.equal(needsCardSaleConfirmation([{ role: "spark" }]), true);
 
 for (let i = 0; i < 100; i++) assert(rollMerchantStock().every(merchantCardAllowed)); assert(merchantCardAllowed({ role: 'black_fist' })); assert(merchantCardAllowed({ role: 'beast_tails' })); assert(merchantCardAllowed({ role: 'spark' })); assert.equal(restoreMerchantStock([{ role: 'black_fist' }, { role: 'spark' }]).length, 2);
-const quickMinerGame = { ...newGame(), miner: { ...newGame().miner, recruited: true, ores: ['iron_ore'] }, miner2: { ...newGame().miner2, recruited: true, ores: ['copper_ore'] } };
-const campPositions = { campMiner: { phase: 'waiting', x: 20 }, campMiner2: { phase: 'waiting', x: 23 } }; assert.equal(nearbyMinerWithOres({ game: quickMinerGame, scene: 'base', position: 22, ...campPositions }).key, 'miner2'); assert.equal(nearbyMinerWithOres({ game: quickMinerGame, scene: 'base', position: 60, ...campPositions }), null); assert.equal(nearbyMinerWithOres({ game: quickMinerGame, scene: 'cave', position: 51, caveMiners: { miner: { phase: 'working', x: 50 } } }).key, 'miner'); assert.equal(nearbyMinerWithOres({ game: quickMinerGame, scene: 'cave', position: 50, caveMiners: { miner: { phase: 'hidden', x: 50 } } }), null);
+
 
 const oldSmith = { ...newGame(), blacksmith: { ...newGame().blacksmith, refreshAt: Date.now() + 300000 } }; assert(migrateGame(oldSmith).blacksmith.refreshAt <= Date.now() + 60000);
 
@@ -709,13 +751,50 @@ const oldSmith = { ...newGame(), blacksmith: { ...newGame().blacksmith, refreshA
 const foes = [0, 1, 2].map(id => ({ enemyAppearance: { id, name: `Foe ${id}`, type: id === 0 ? 'spider' : 'skeleton', level: 1, area: 'field' }, enemyHealth: 30, enemyMaxHealth: 30, enemyPower: 5, enemyMove: { name: 'Bite', damage: 5 + id, hits: 1 }, weakTurns: 0, stunTurns: 0, burn: [], poison: [], lightning: [], enemyHit: 0, enemyDamage: 0 }));
 const groupBase = projectEnemy({ ...newGame(), battleEnemies: foes, targetEnemy: 0, enemyTurnIndex: 0, phase: 'player', energy: 10, worldAreas: { field: { roster: foes.map(foe => foe.enemyAppearance), defeatedUntil: {} } } }, foes[0]);
 const chosen = selectBattleEnemy(groupBase, 1); assert.equal(chosen.enemyAppearance.id, 1); assert.equal(chosen.targetEnemy, 1);
-const strikeGroup = { ...shopCards.find(c => c.role === 'quick_slash'), id: 'group-quick' }; const struckGroup = resolveBattleCard({ ...chosen, hand: [strikeGroup] }, strikeGroup); assert.deepEqual(struckGroup.battleEnemies.map(foe => foe.enemyHealth), [30, 27, 30]); assert.equal(struckGroup.energy, 10);
+const strikeGroup = { ...shopCards.find(c => c.role === 'stab'), id: 'group-quick', value: 3 }; const struckGroup = resolveBattleCard({ ...chosen, hand: [strikeGroup] }, strikeGroup); assert.deepEqual(struckGroup.battleEnemies.map(foe => foe.enemyHealth), [30, 27, 30]); assert.equal(struckGroup.energy, 9);
 const sweepGroup = { ...shopCards.find(c => c.role === 'sweeping_blade'), id: 'group-sweep' }; const swept = resolveBattleCard({ ...groupBase, hand: [sweepGroup] }, sweepGroup); assert.deepEqual(swept.battleEnemies.map(foe => foe.enemyHealth), [25, 25, 25]); assert.equal(swept.energy, 9); assert.equal(swept.discard.length, groupBase.discard.length + 1);
+const upgradedTriple = { ...makeBattleCard('triple_cut'), level: 2, value: 4 };
+assert.equal(cardHits(upgradedTriple), 4);
+assert.equal(resolveBattleCard({ ...newGame(), hand: [upgradedTriple], enemyHealth: 100 }, upgradedTriple).enemyHealth, 84);
+const aegis = makeBattleCard('aegis');
+const guardedStrike = resolveBattleCard({ ...chosen, hand: [aegis] }, aegis);
+assert.equal(guardedStrike.block, 7);
+assert.deepEqual(guardedStrike.battleEnemies.map(foe => foe.enemyHealth), [30, 23, 30]);
+const reaper = makeBattleCard('reaper');
+const mixedHealth = foes.map((foe, index) => ({ ...foe, enemyHealth: index === 0 ? 2 : 30 }));
+const drained = resolveBattleCard({ ...groupBase, battleEnemies: mixedHealth, health: 20, hand: [reaper] }, reaper);
+assert.equal(drained.health, 46);
+assert.equal(drained.energy, 8);
+assert.deepEqual(drained.battleEnemies.map(foe => foe.enemyHealth), [0, 18, 18]);
+const spark = makeBattleCard('spark');
+const sparked = resolveBattleCard({ ...groupBase, hand: [spark], energy: 0 }, spark);
+assert.deepEqual(sparked.battleEnemies.map(foe => foe.enemyHealth), [18, 18, 18]);
+const tempest = makeBattleCard('tempest');
+const tempestBase = { ...newGame(), hand: [tempest], energy: 3, enemyHealth: 100, shadowTurns: 2 };
+const tempestStrike = resolveBattleCard(tempestBase, tempest);
+assert.equal(tempestStrike.enemyHealth, 61);
+assert.equal(tempestStrike.energy, 0);
+assert.equal(tempestStrike.discard[0].castEnergy, undefined);
+assert.equal(tempestStrike.shadowAttacks[0].card.castEnergy, 3);
+assert.equal(resolveShadowAttack({ ...tempestStrike, phase: 'shadow-attack' }).enemyHealth, 22);
+const noEnergy = { ...tempestBase, energy: 0 };
+assert.equal(resolveBattleCard(noEnergy, tempest), noEnergy);
+const bean = makeBattleCard('str'), duplicateBean = { ...bean, id: 'second-bean' };
+const beanStart = { ...newGame(), hand: [bean, duplicateBean], energy: 4, enemyHealth: 100 };
+const doubleBean = resolveBattleCard(resolveBattleCard(beanStart, bean), duplicateBean);
+assert.equal(doubleBean.senzuTurns, 2);
+assert.equal(attackDamagePerHit(doubleBean, { role: 'stab', value: 8 }), 10);
+const beanTurnTwo = endPlayerTurn(doubleBean);
+assert.equal(beanTurnTwo.senzuTurns, 1);
+assert.equal(endPlayerTurn({ ...beanTurnTwo, phase: 'player' }).senzuTurns, 0);
+const oldBalance = migrateGame({ ...newGame(), cardBalanceVersion: 1, cards: [{ role: 'str', id: 'old-str', value: 2 }, { role: 'spark', id: 'old-spark', value: 3, level: 2 }, { role: 'quick_slash', id: 'old-quick', value: 3 }] });
+assert.deepEqual(oldBalance.cards.map(card => [card.role, card.value, cardRarity(card)]), [['str', 25, 'uncommon'], ['spark', 15, 'rare']]);
+
 const storm = { ...shopCards.find(c => c.role === 'blade_storm'), id: 'group-storm' };
 const stormStart = { ...groupBase, hand: [storm, strikeGroup] };
 const stormHits = prepareSettledHits({}, stormStart, storm);
 const afterStorm = resolveBattleCard(stormStart, storm); assert.deepEqual(afterStorm.battleEnemies.map(foe => foe.enemyHealth), [18, 18, 18]);
-assert.deepEqual(prepareSettledHits(stormHits, afterStorm, strikeGroup), stormHits);
+assert.deepEqual(prepareSettledHits(stormHits, afterStorm, strikeGroup), { ...stormHits, 0: afterStorm.battleEnemies[0].enemyHit + 1 });
 const afterStormStrike = resolveBattleCard(afterStorm, strikeGroup); assert.deepEqual(afterStormStrike.battleEnemies.map(foe => foe.enemyHealth), [15, 18, 18]);
 const blockAfterStorm = { role: 'blk', value: 5, id: 'after-storm-block' };
 const afterStormBlock = resolveBattleCard({ ...afterStorm, hand: [blockAfterStorm] }, blockAfterStorm); assert.deepEqual(afterStormBlock.battleEnemies.map(foe => foe.enemyHealth), [18, 18, 18]);
@@ -735,7 +814,50 @@ let twinTurn = projectEnemy({ ...groupBase, battleEnemies: [twinEnemy, foes[1]],
 twinTurn = resolveEnemyTurn(twinTurn); assert.equal(twinTurn.health, 98); assert.equal(twinTurn.block, 0); assert.equal(twinTurn.phase, 'enemy'); assert.equal(twinTurn.enemyAttackStep, 1); assert.equal(twinTurn.enemyAttackLanded, 1); assert.equal(twinTurn.battleEnemies[0].enemyHealth, 28); assert.equal(twinTurn.battleEnemies[0].poison[0].turns, 1);
 twinTurn = resolveEnemyTurn(twinTurn); assert.equal(twinTurn.health, 91); assert.equal(twinTurn.playerHit, 2); assert.equal(twinTurn.phase, 'impact'); assert.equal(twinTurn.enemyAttackLanded, 2); assert.equal(twinTurn.battleEnemies[0].enemyHealth, 28); assert.equal(twinTurn.battleEnemies[0].poison[0].turns, 1); assert.equal(twinTurn.battleEnemies[0].weakTurns, 0);
 const afterTwin = advanceEnemyQueue(twinTurn); assert.equal(afterTwin.enemyAttackLanded, 0);
+const hitFixture = { ...newGame(), phase: 'enemy', enemyMove: { name: 'Claw', damage: 5, hits: 1 } };
+assert.deepEqual(resolveEnemyTurn({ ...hitFixture, block: 8 }).playerImpact, { damage: 0, absorbed: 5, brokeBlock: false });
+assert.deepEqual(resolveEnemyTurn({ ...hitFixture, block: 5 }).playerImpact, { damage: 0, absorbed: 5, brokeBlock: true });
+assert.deepEqual(resolveEnemyTurn({ ...hitFixture, block: 3 }).playerImpact, { damage: 2, absorbed: 3, brokeBlock: true });
+assert.deepEqual(resolveEnemyTurn({ ...hitFixture, block: 0 }).playerImpact, { damage: 5, absorbed: 0, brokeBlock: false });
 assert.equal(chestGoldReward({ skills: { gold: 3 } }, { gold: 100 }), 120);
+assert.equal(chestGoldReward({}, { id: 'route-boss-reward', gold: 160 }), 400);
+
+const guardBase = { ...newGame(), enemyHealth: 30, enemyMaxHealth: 30, enemyMove: { name: 'Claw', damage: 5, hits: 1 } };
+const guardIntent = planEnemyIntents(guardBase, () => .199);
+assert.equal(guardIntent.enemyMove.guard, 10);
+assert.equal(planEnemyIntents({ ...guardBase, enemyMaxHealth: 500 }, () => .1).enemyMove.guard, 10);
+const oversizedGuard = migrateGame({ ...guardBase, enemyBlock: 20, enemyPendingBlock: 40, enemyMove: { id: 'enemy-block', name: 'Block', guard: 40 } });
+assert.equal(oversizedGuard.enemyMove.guard, 10);
+assert.equal(oversizedGuard.enemyBlock, 10);
+assert.equal(oversizedGuard.enemyPendingBlock, 10);
+assert.strictEqual(planEnemyIntents(guardBase, () => .2), guardBase);
+const preparedGuard = resolveEnemyTurn(startShadowAttack(guardIntent));
+assert.equal(preparedGuard.health, guardBase.health);
+assert.equal(preparedGuard.enemyPendingBlock, 10);
+assert.equal(preparedGuard.enemyBlock, 0);
+assert.equal(preparedGuard.phase, 'impact');
+const following = refreshGroupIntents({ ...preparedGuard, phase: 'player' });
+assert(!following.enemyMove.guard);
+assert(!following.enemyMove.status);
+const guardedAttack = startShadowAttack(following);
+assert.equal(guardedAttack.enemyBlock, 10);
+assert.equal(guardedAttack.enemyPendingBlock, 0);
+const attackedWithGuard = resolveEnemyTurn(guardedAttack);
+assert(attackedWithGuard.health < guardBase.health);
+assert.equal(attackedWithGuard.enemyBlock, 10);
+const blockedJab = { id: 'guard-jab', role: 'jab', value: 6 };
+const blockedTurn = { ...attackedWithGuard, phase: 'player', hand: [blockedJab], energy: 3 };
+assert.deepEqual(previewEnemyHit(blockedTurn, blockedTurn, blockedJab, 0, 0), { health: 30, damage: 0, hit: 1, block: 4 });
+const piercedGuard = resolveBattleCard(blockedTurn, blockedJab);
+assert.equal(piercedGuard.enemyHealth, 28);
+assert.equal(piercedGuard.enemyBlock, 0);
+assert.equal(startShadowAttack({ ...attackedWithGuard, phase: 'player' }).enemyBlock, 0);
+const guardGroup = { ...guardBase, targetEnemy: 0, battleEnemies: [readEnemy(guardBase), readEnemy(guardBase)] };
+const twoGuards = resolveEnemyTurn(startShadowAttack(planEnemyIntents(guardGroup, () => .1)));
+assert.equal(twoGuards.battleEnemies[0].enemyPendingBlock, 10);
+assert.equal(twoGuards.battleEnemies[1].enemyPendingBlock || 0, 0);
+assert.equal(advanceEnemyQueue(twoGuards).enemyTurnIndex, 1);
+
 assert.equal(awardChest({ gold: 7, skills: { gold: 3 }, questProgress: {}, eggs: [] }, { gold: 100 }).gold, 127);
 const guardedChest = { x: 81, direction: 'right' };
 const behindChest = [{ id: 1, x: 90, spawnX: 90 }];
@@ -743,59 +865,226 @@ assert.equal(enemiesGuarding(guardedChest, behindChest, 'tower'), 1);
 assert.equal(enemiesGuarding(guardedChest, behindChest, 'field'), 0);
 assert.equal(enemiesGuarding(guardedChest, [], 'tower'), 0);
 const partialTower = { floor: 3, towerFloorVersion: 1, roster: [{ id: 1 }, { id: 2 }], defeatedUntil: { 1: 8640000000000000 } };
-const revisitedTower = reenterTowerFloor(partialTower);
-assert.equal(revisitedTower.floor, 3); assert.equal(visibleAreaEnemies(revisitedTower).length, 2);
+assert.equal(visibleAreaEnemies(partialTower).length, 1);
 assert.deepEqual(partialTower.defeatedUntil, { 1: 8640000000000000 });
 const unlockedTower = createTowerFloor(3, 10); assert.equal(unlockedTower.floor, 3); assert.equal(unlockedTower.roster.length, 4); assert(unlockedTower.roster.every(enemy => enemy.level === 22)); assert(!towerFloorCleared(unlockedTower));
 assert(towerFloorCleared({ ...unlockedTower, defeatedUntil: Object.fromEntries(unlockedTower.roster.map(enemy => [enemy.id, 8640000000000000])) }));
+const towerBalanceRandom = Math.random;
+try {
+  Math.random = () => 0;
+  const starting = makeEnemyStats(20, 'tower_guard', 'tower', true, 1);
+  const floorTwo = makeEnemyStats(21, 'tower_guard', 'tower', true, 2);
+  const floorThree = makeEnemyStats(22, 'tower_guard', 'tower', true, 3);
+  assert.equal(floorTwo.enemyMaxHealth, Math.ceil(starting.enemyMaxHealth * 1.25));
+  assert.equal(floorThree.enemyMaxHealth, Math.ceil(starting.enemyMaxHealth * 1.25 ** 2));
+  assert.equal(floorThree.enemyHealth, floorThree.enemyMaxHealth);
+  assert.equal(floorTwo.enemyMove.damage, Math.round(starting.enemyMove.damage * 1.05));
+  assert.equal(floorThree.enemyMove.damage, Math.round(starting.enemyMove.damage * 1.05 ** 2));
+
+  const towerFoe = { ...floorThree, enemyAppearance: { type: 'tower_guard', area: 'tower', towerFloor: 3 } };
+  const towerFight = { ...newGame(), ...towerFoe, tutorial: { skipped: true }, battleEnemies: [towerFoe], targetEnemy: 0 };
+  const towerBurn = planEnemyStatuses(towerFight, () => 0).battleEnemies[0].enemyMove;
+  assert.equal(towerBurn.status.amount, Math.round(12 * 1.05 ** 2));
+  assert.equal(towerBurn.fallback.damage, floorThree.enemyMove.damage);
+  Math.random = () => .5;
+  const nextIntent = refreshGroupIntents(towerFight).battleEnemies[0].enemyMove;
+  assert.equal(nextIntent.damage, Math.round(rollEnemyMove(floorThree.enemyPower, 'tower_guard', 'tower').damage * 1.05 ** 2));
+} finally {
+  Math.random = towerBalanceRandom;
+}
+const towerChest = updateChestArea('tower', null, 0, () => .5).chests[0];
+const nextTowerChest = createTowerChestArea(towerChest.gold).chests[0];
+assert.equal(towerChest.gold, 200);
+assert.equal(nextTowerChest.gold, towerChest.gold);
+assert.equal(chestGoldReward({ worldAreas: { tower: { floor: 2 } } }, nextTowerChest), 250);
+assert.equal(chestGoldReward({ worldAreas: { tower: { floor: 3 } } }, nextTowerChest), 313);
+assert.equal(chestGoldReward({ worldAreas: { tower: { floor: 3 } } }, { id: 'field-1', gold: 200 }), 200);
+
 const poisonedFoes = foes.map((foe, i) => i === 0 ? { ...foe, enemyHealth: 2, poison: [{ value: 2, turns: 2 }] } : foe); let poisonGroup = resolveEnemyTurn(projectEnemy({ ...groupBase, battleEnemies: poisonedFoes, phase: 'enemy', enemyTurnIndex: 0, block: 8 }, poisonedFoes[0])); assert.equal(poisonGroup.battleEnemies[0].enemyHealth, 0); assert.equal(poisonGroup.block, 8); poisonGroup = advanceEnemyQueue(poisonGroup); assert.equal(poisonGroup.enemyTurnIndex, 1);
 const almostDead = foes.map(foe => ({ ...foe, enemyHealth: 5 })); const victoryGroup = resolveBattleCard(projectEnemy({ ...groupBase, hand: [sweepGroup], battleEnemies: almostDead }, almostDead[0]), sweepGroup); assert.equal(victoryGroup.result, 'You win!'); assert.equal(Object.keys(victoryGroup.worldAreas.field.defeatedUntil).length, 3); assert.equal(victoryGroup.defeatCounts.spider, 1); assert.equal(victoryGroup.defeatCounts.skeleton, 2); assert(victoryGroup.reward.gained > 0 && victoryGroup.reward.gold > 0);
 const petBattle = { ...groupBase, pets: [{ name: 'Companion', xp: 50 }], activePet: 0, battleEnemies: foes };
-const petFightResult = awardGroupVictory(petBattle);
-assert.equal(petFightResult.pets[0].xp, 50 + petFightResult.reward.gained, 'group fights grant pet XP once per victory');
+const petFightResult = awardGroupVictory({ ...petBattle, battleEnemies: foes.map(enemy => ({ ...enemy, enemyHealth: 0 })) });
+assert.equal(petFightResult.pets[0].xp, 50 + petFightResult.reward.gained, 'each defeated enemy grants its own pet XP');
+const oldDropRandom = Math.random;
+Math.random = () => 0;
+const partialFoes = petBattle.battleEnemies.map((enemy, index) => ({ ...enemy, enemyHealth: index === 0 ? 1 : 30 }));
+const partial = resolveBattleCard(projectEnemy({ ...petBattle, battleEnemies: partialFoes, hand: [strikeGroup] }, partialFoes[0]), strikeGroup);
+const firstLoot = partial.battleEnemies[0].defeatLoot;
+assert.equal(partial.result, null);
+assert.equal(partial.gold, petBattle.gold + firstLoot.gold);
+assert.equal(partial.pets[0].xp, 50 + firstLoot.gained);
+assert.deepEqual(partial.backpack, [`junk:${firstLoot.junk.id}`]);
+assert.equal(partial.worldAreas.field.defeatedUntil[0], true);
+const resumedLoot = migrateGame(JSON.parse(JSON.stringify(partial)));
+const final = awardGroupVictory({ ...resumedLoot, battleEnemies: resumedLoot.battleEnemies.map(enemy => ({ ...enemy, enemyHealth: 0 })) });
+assert.equal(final.gold, petBattle.gold + 56 * 3, 'a restored kill is paid exactly once');
+assert.equal(final.reward.gained, final.battleEnemies.reduce((xp, enemy) => xp + enemy.defeatLoot.gained, 0));
+assert.equal(final.backpack.length, 3);
+assert.equal(final.eggs.length, 3);
+const styles = new Set();
+for (const roll of [0, .21, .41, .61, .81]) {
+  Math.random = () => roll;
+  styles.add(awardVictory(newGame()).soloDefeatLoot.style);
+}
+assert.equal(styles.size, 5);
+Math.random = oldDropRandom;
 const soloPetFight = awardVictory({ ...newGame(), pets: [{ name: 'Companion', xp: 20 }], activePet: 0 });
 assert.equal(soloPetFight.pets[0].xp, 20 + soloPetFight.reward.gained);
 const savedBattle = migrateGame(JSON.parse(JSON.stringify(struckGroup))); assert.equal(savedBattle.battleEnemies[1].enemyHealth, 27); assert.equal(savedBattle.targetEnemy, 1);
 const selectSecondThenEnd = startShadowAttack({ ...chosen, shadowTurns: 0, shadowAttacks: [] }); assert.equal(selectSecondThenEnd.phase, 'enemy'); assert.equal(selectSecondThenEnd.enemyTurnIndex, 0); assert.equal(selectSecondThenEnd.enemyAppearance.id, 0);
 const stunnedFoes = foes.map((foe, index) => index === 0 ? { ...foe, stunTurns: 1 } : foe); const stunnedGroup = resolveEnemyTurn(projectEnemy({ ...groupBase, battleEnemies: stunnedFoes, phase: 'enemy', block: 9 }, stunnedFoes[0])); assert.equal(stunnedGroup.health, 100); assert.equal(stunnedGroup.playerDamage, 0); assert.equal(stunnedGroup.block, 9); assert.equal(stunnedGroup.battleEnemies[0].stunTurns, 0);
 const petFoes = foes.map((foe, index) => index === 1 ? { ...foe, enemyHealth: 2 } : foe); const petGroup = projectEnemy({ ...groupBase, pets: [{ name: 'Pip', attack: 4 }], activePet: 0, battleEnemies: petFoes, targetEnemy: 1 }, petFoes[1]); const petGroupHit = resolvePetAttack(startPetAttack(petGroup)); assert.equal(petGroupHit.battleEnemies[1].enemyHealth, 0); assert.notEqual(petGroupHit.result, 'You win!'); assert.equal(petGroupHit.phase, 'enemy'); assert.equal(petGroupHit.enemyTurnIndex, 0);
-const shadowGroupBase = { ...groupBase, shadowTurns: 2, shadowAttacks: [], hand: [sweepGroup] }; let shadowGroup = resolveBattleCard(shadowGroupBase, sweepGroup); assert.deepEqual(shadowGroup.shadowAttacks.map(attack => attack.targetId), [0, 1, 2]); shadowGroup = startShadowAttack(shadowGroup); shadowGroup = resolveShadowAttack(shadowGroup); assert.deepEqual(shadowGroup.battleEnemies.map(foe => foe.enemyHealth), [20, 25, 25]); shadowGroup = resolveShadowAttack(shadowGroup); assert.deepEqual(shadowGroup.battleEnemies.map(foe => foe.enemyHealth), [20, 20, 25]);
+const twoPetMoves = startPetAttack({ ...petGroup, pets: [{ name: 'Pip', attack: 4, drain: 4 }] });
+const firstImpact = landPetAttack(twoPetMoves);
+assert.equal(firstImpact.targetEnemy, 1);
+assert.equal(firstImpact.battleEnemies[1].enemyHealth, 0);
+const secondFlight = resolvePetAttack(firstImpact);
+assert.equal(secondFlight.petCue.type, 'drain');
+assert.equal(secondFlight.targetEnemy, 0);
+const secondImpact = landPetAttack(secondFlight);
+assert.equal(secondImpact.battleEnemies[0].enemyHealth, petFoes[0].enemyHealth - secondFlight.petCue.amount);
+assert.equal(secondImpact.battleEnemies[1].enemyHealth, 0);
+const shadowGroupBase = { ...groupBase, shadowTurns: 2, shadowAttacks: [], hand: [sweepGroup] };
+const shadowGroup = resolveBattleCard(shadowGroupBase, sweepGroup);
+assert.equal(shadowGroup.shadowAttacks.length, 1);
+assert.equal(shadowGroup.shadowAttacks[0].card.role, 'sweeping_blade');
+const echoGroup = resolveShadowAttack(startShadowAttack(shadowGroup));
+assert.equal(echoGroup.phase, 'enemy');
+assert.deepEqual(echoGroup.battleEnemies.map(foe => foe.enemyHealth), [20, 20, 20]);
+const epicStorm = { role: 'blade_storm', id: 'long-echo', value: 18, level: 16 };
+const sturdyFoes = foes.map(foe => ({ ...foe, enemyHealth: 1000 }));
+const longEcho = resolveBattleCard({ ...shadowGroupBase, battleEnemies: sturdyFoes, hand: [epicStorm] }, epicStorm);
+assert.equal(longEcho.shadowAttacks.length, 1);
+const echoedStorm = resolveShadowAttack(startShadowAttack(longEcho));
+assert.deepEqual(echoedStorm.battleEnemies.map(foe => foe.enemyHealth), [316, 316, 316]);
+assert.equal(echoedStorm.energy, longEcho.energy);
+assert.deepEqual(echoedStorm.discard, longEcho.discard);
+assert.equal(echoedStorm.phase, 'enemy');
+const echoFireball = { role: 'fireball', id: 'echo-fire', value: 4 };
+const castFire = resolveBattleCard({ ...cardCombat, shadowTurns: 3, hand: [echoFireball] }, echoFireball);
+assert.equal(resolveShadowAttack(startShadowAttack(castFire)).burn.length, 2);
+const echoBlock = { role: 'blk', id: 'echo-block', value: 5 };
+const castBlock = resolveBattleCard({ ...cardCombat, shadowTurns: 3, hand: [echoBlock] }, echoBlock);
+assert.equal(resolveShadowAttack(startShadowAttack(castBlock)).block, castBlock.block + 10);
+
+const echoTargets = foes.map((foe, index) => ({ ...foe, enemyHealth: index === 1 ? 1 : 30 }));
+const targetedEcho = projectEnemy({ ...shadowGroupBase, battleEnemies: echoTargets, targetEnemy: 1, hand: [strikeGroup] }, echoTargets[1]);
+const killingHit = resolveBattleCard(targetedEcho, strikeGroup);
+assert.deepEqual(killingHit.battleEnemies.map(foe => foe.enemyHealth), [30, 0, 30]);
+const retargetedEcho = resolveShadowAttack(startShadowAttack(killingHit));
+assert.deepEqual(retargetedEcho.battleEnemies.map(foe => foe.enemyHealth), [30, 0, 27], 'mimic uses full hit damage on the next surviving enemy');
+const wrappedEcho = resolveShadowAttack({ ...retargetedEcho, phase: 'shadow-attack', shadowAttacks: [{ targetId: 2, damage: 3 }], battleEnemies: retargetedEcho.battleEnemies.map((foe, index) => index === 2 ? { ...foe, enemyHealth: 0 } : foe) });
+assert.equal(wrappedEcho.battleEnemies[0].enemyHealth, 27, 'mimic wraps around after the last enemy');
+
+// Enemy status intent and turn timing.
+const statusBase = { ...groupBase, tutorial: { completed: true } };
+const statusPlan = planEnemyStatuses(statusBase, () => 0);
+assert.equal(statusPlan.battleEnemies.filter(foe => foe.enemyMove.status).length, 1);
+assert.equal(statusPlan.enemyMove.name, 'Venom Fang');
+assert.strictEqual(planEnemyStatuses({ ...statusBase, playerStatus: { turns: 2 } }, () => 0).battleEnemies, foes);
+assert.strictEqual(planEnemyStatuses(groupBase, () => 0), groupBase);
+
+const statusNames = new Set(), statusIcons = new Set();
+for (const type of Object.keys(uniqueEnemyMoves)) {
+  const frozen = ['icegolem', 'penguin', 'yeti'].includes(type);
+  const foe = { ...foes[0], enemyAppearance: { type, area: frozen ? 'peaks' : 'field' } };
+  const solo = { ...statusBase, battleEnemies: [foe] };
+  const { enemyMove } = planEnemyStatuses(solo, () => 0);
+  assert(enemyMove.status);
+  assert(!statusNames.has(enemyMove.name));
+  assert(!statusIcons.has(enemyMove.iconPath));
+  statusNames.add(enemyMove.name);
+  statusIcons.add(enemyMove.iconPath);
+  assert.equal(enemyMove.status.kind === 'frostbite', frozen);
+  if (frozen) {
+    const outOfArea = { ...solo, battleEnemies: [{ ...foe, enemyAppearance: { type, area: 'field' } }] };
+    assert.strictEqual(planEnemyStatuses(outOfArea, () => 0), outOfArea);
+  }
+}
+const venomTurn = resolveEnemyTurn({ ...statusPlan, phase: 'enemy', block: 10 });
+assert.deepEqual(venomTurn.playerStatus, { kind: 'poison', amount: 4, turns: 4 });
+assert.equal(venomTurn.health, 100);
+assert.equal(venomTurn.block, 10);
+const blockedStatus = resolveEnemyTurn({ ...statusPlan, phase: 'enemy', playerStatus: { kind: 'burn', amount: 12, turns: 2 } });
+assert.equal(blockedStatus.playerStatus.kind, 'burn');
+assert.equal(blockedStatus.health, 95, 'a second status falls back to the enemy’s normal attack');
+let poisonedPlayer = startPlayerTurn(venomTurn);
+assert.equal(poisonedPlayer.health, 96);
+for (let turn = 3; turn >= 0; turn--) {
+  poisonedPlayer = startPetAttack(poisonedPlayer);
+  assert.equal(poisonedPlayer.playerStatus?.turns || 0, turn);
+  if (turn) poisonedPlayer = startPlayerTurn(poisonedPlayer);
+}
+assert.equal(poisonedPlayer.health, 84);
+assert.equal(startPlayerTurn({ ...statusBase, health: 100, playerStatus: { kind: 'burn', turns: 2, amount: 12 } }).health, 88);
+const burnDeath = startPlayerTurn({ ...statusBase, health: 5, playerStatus: { kind: 'burn', turns: 2, amount: 12 } });
+assert.equal(burnDeath.result, 'You lost!');
+assert.equal(burnDeath.health, 0); assert.equal(burnDeath.deathReport.level, burnDeath.level);
+assert.equal(startPlayerTurn({ ...statusBase, energy: 3, playerStatus: { kind: 'frostbite', turns: 2, amount: 1 } }).energy, 2);
+assert.equal(attackDamagePerHit({ ...statusBase, playerStatus: { kind: 'weaken', turns: 2, amount: 20 } }, { role: 'stab', value: 10 }), 8);
+
+const cleanser = { name: 'Moss', rarity: 'common', cleanseChance: 50, potentialBonus: 20 };
+assert.equal(petEffectiveTraits(cleanser).cleanseChance, 50);
+assert.equal(petEffectiveTraits({ ...cleanser, xp: 600 }).cleanseChance, 60);
+const cleanseEgg = breedEgg(cleanser, { ...cleanser, name: 'Fern' }, () => .1);
+assert.equal(cleanseEgg.offspring.potentialTraits.cleanseChance, 90);
+assert.equal(petEffectiveTraits({ ...cleanseEgg.offspring, xp: 600 }).cleanseChance, 90);
+assert.equal(petPotentialTraits({ potentialTraits: { cleanseChance: 500 } }).cleanseChance, 90);
+const cleanseFight = { ...venomTurn, pets: [cleanser, cleanser], activePets: [0, 1], petSlots: 2 };
+const statusTestRandom = Math.random;
+try {
+  Math.random = () => .499;
+  const cleansed = startPlayerTurn(cleanseFight);
+  assert.equal(cleansed.playerStatus, null);
+  assert.equal(cleansed.health, 100);
+  assert.equal(cleansed.petCue.type, 'cleanse');
+  Math.random = () => .5;
+  const failedCleanse = startPlayerTurn(cleanseFight);
+  assert.equal(failedCleanse.health, 96, 'two pets do not stack Cleanse rolls');
+  Math.random = () => 0;
+  const tutorialCave = makeEnemyStats(1, 'goblin', 'field');
+  const hardenedCave = makeEnemyStats(1, 'goblin', 'field', true);
+  assert.equal(hardenedCave.enemyHealth, Math.ceil(tutorialCave.enemyHealth * 1.5));
+  assert.equal(hardenedCave.enemyMove.damage, Math.round(tutorialCave.enemyMove.damage * 1.5));
+  assert.deepEqual(makeEnemyStats(1, 'rockling', 'cave', true), makeEnemyStats(1, 'rockling', 'cave'));
+} finally {
+  Math.random = statusTestRandom;
+}
 
 // Opening tutorial advances on actions and splits the final advice into readable pages.
 const tutorialGame = newGame(); const step = (tutorial, extra = {}) => getTutorialStep({ game: { ...tutorialGame, tutorial, ...extra.game }, scene: extra.scene || 'base', showDeck: !!extra.showDeck, menu: extra.menu || null, autosave: extra.autosave ?? true });
 assert.equal(step({}).id, 'deck-open'); assert.equal(step({ deckOpened: true }, { showDeck: true }).id, 'deck-close'); assert.match(step({ deckOpened: true }, { showDeck: true }).message, /Close your deck/); assert.equal(step({ deckOpened: true, deckClosed: true }).id, 'merchant'); assert.equal(step({ deckOpened: true, deckClosed: true, merchant: true }).id, 'buy');
-const boughtTutorial = { deckOpened: true, deckClosed: true, merchant: true, bought: true }; assert.equal(step(boughtTutorial, { menu: 'Merchant' }).id, 'shop-close'); assert.equal(step(boughtTutorial).id, 'explore'); assert.equal(step({ ...boughtTutorial, explored: true }, { scene: 'field' }).id, 'enemy'); assert.equal(step({ ...boughtTutorial, explored: true }, { scene: 'battle' }).id, 'play'); assert.equal(step({ ...boughtTutorial, explored: true, targetExplained: true }, { scene: 'battle' }).id, 'play');
-const wonTutorial = { ...boughtTutorial, explored: true, played: true, won: true }; assert.equal(step(wonTutorial, { scene: 'battle', game: { result: 'You win!', rewardStage: 0, reward: {} } }).id, 'rewards'); assert.equal(step(wonTutorial, { scene: 'battle', game: { result: 'You win!', rewardStage: 1, reward: {} } }).id, 'return'); assert.equal(step(wonTutorial, { game: { health: 80, maxHealth: 100 } }).id, 'campfire'); assert.equal(step(wonTutorial, { game: { health: 100, maxHealth: 100 } }).id, 'save'); assert.match(step(wonTutorial, { game: { health: 100, maxHealth: 100 }, autosave: false }).message, /Timed autosaving is off/);
-for (let i = 0; i < 4; i++) assert.equal(step({ ...wonTutorial, campfireIntroduced: true, saveGuideSeen: true, overviewStep: i }).id, `overview-${i}`); assert.equal(step({ ...wonTutorial, campfireIntroduced: true, saveGuideSeen: true, overviewSeen: true }), null);
+const boughtTutorial = { deckOpened: true, deckClosed: true, merchant: true, bought: true };
+assert.equal(step(boughtTutorial, { menu: 'Merchant' }).id, 'shop-close');
+assert.equal(step(boughtTutorial).id, 'rescue-briefing');
+const briefed = { ...boughtTutorial, rescueBriefed: true };
+assert.equal(step(briefed).id, 'explore');
+assert.equal(step(briefed, { scene: 'cave' }).id, 'enemy');
+assert.equal(step(briefed, { scene: 'battle' }).id, 'play');
+assert.equal(step(briefed, { scene: 'battle', game: { result: 'You win!' } }).id, 'rewards');
+assert.equal(step({ ...briefed, completed: true }), null);
 const oldLocalStorage = globalThis.localStorage; globalThis.localStorage = { getItem: () => null }; assert.equal(autosaveEnabledByDefault(), true); globalThis.localStorage = { getItem: () => 'false' }; assert.equal(autosaveEnabledByDefault(), false); globalThis.localStorage = { getItem: () => 'true' }; assert.equal(autosaveEnabledByDefault(), true); if (oldLocalStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = oldLocalStorage;
 
 // New quests rotate in after claims and track actual collected ores, chests and enemies.
-for (const id of ['goblin', 'scorpion', 'chests', 'ores', 'enemies']) assert(questCatalog.some(quest => quest.id === id));
+for (const id of ['goblin', 'scorpion', 'chests', 'enemies']) assert(questCatalog.some(quest => quest.id === id));
 const questTestGame = { ...newGame(), gold: 10, quests: ['goblin', 'spider', 'skeleton'], questProgress: { goblin: 4 }, questClaimed: milestones, questRefreshAt: 9999999999999 }; const claimGoblin = claimQuestInGame(questTestGame, 'goblin'); assert.equal(claimGoblin.gold, 100); assert.equal(claimGoblin.questClaimed.goblin, true); assert.equal(claimGoblin.quests.length, 2); assert(!claimGoblin.quests.includes('goblin')); assert(claimGoblin.quests.includes('spider')); assert.strictEqual(claimQuestInGame(claimGoblin, 'goblin'), claimGoblin); assert.strictEqual(claimQuestInGame(questTestGame, 'scorpion'), questTestGame);
 const oldQuestSave = migrateGame({ ...newGame(), quests: ['skeleton'], questClaimed: { skeleton: true } }); assert.deepEqual(oldQuestSave.quests, ['skeleton']); assert.equal(oldQuestSave.questClaimed.skeleton, true);
-const oreQuestBase = { ...newGame(), bagCapacity: 2, backpack: ['junk:bent_coin'], miner: { ...newGame().miner, recruited: true, ores: ['iron_ore', 'copper_ore'] }, questProgress: { ores: 2 } }; const oreQuestAfter = collectMinerOres(oreQuestBase, 1000, 'miner'); assert.equal(oreQuestAfter.questProgress.ores, 3); assert.equal(oreQuestAfter.miner.ores.length, 1); assert.strictEqual(collectMinerOres(oreQuestAfter, 1000, 'miner'), oreQuestAfter);
+
 const chestQuestAfter = awardChest({ ...newGame(), questProgress: { chests: 2 }, gold: 0 }, { gold: 12 }); assert.equal(chestQuestAfter.questProgress.chests, 3); assert.equal(chestQuestAfter.gold, 12);
 const countFoe = awardVictory({ ...newGame(), questProgress: { enemies: 2 }, enemyAppearance: { type: 'goblin', level: 1, area: 'field' } }); assert.equal(countFoe.questProgress.enemies, 3); assert.equal(countFoe.questProgress.goblin, 1);
 
 const guidedSelection = selectTutorialTarget({ ...groupBase, tutorial: {} }, 1); assert.equal(guidedSelection.targetEnemy, 1); assert.equal(guidedSelection.tutorial.targetExplained, true); const legacyTarget = selectTutorialTarget({ ...newGame(), tutorial: {}, phase: 'player', enemyHealth: 20 }, 0); assert.equal(legacyTarget.tutorial.targetExplained, true); const wrongPhase = { ...groupBase, tutorial: {}, phase: 'enemy' }; assert.strictEqual(selectTutorialTarget(wrongPhase, 1), wrongPhase);
 
 // Level milestones are claimable exactly once; the rotating quests preserve earned rewards.
-let milestonesGame = { ...newGame(), gold: 0 };
-assert.deepEqual(activeQuests(milestonesGame).map(q => q.id), ['level_2', 'level_3', 'level_4']);
-assert(activeQuests({ ...milestonesGame, tutorial: { renRockTalked: true } }).some(q => q.id === 'rock_clear'));
+const milestonesGame = { ...newGame(), gold: 0, level: 5, quests: ['level_2', 'level_3', 'level_4'] };
+assert.deepEqual(activeQuests(milestonesGame), []);
 assert.strictEqual(claimQuestInGame(milestonesGame, 'level_2'), milestonesGame);
-milestonesGame = claimQuestInGame({ ...milestonesGame, level: 3 }, 'level_2'); assert.equal(milestonesGame.gold, 100);
-milestonesGame = claimQuestInGame({ ...milestonesGame, level: 4 }, 'level_3'); assert.equal(milestonesGame.gold, 300);
-milestonesGame = claimQuestInGame({ ...milestonesGame, level: 5 }, 'level_4'); assert.equal(milestonesGame.gold, 550); assert.equal(milestonesGame.quests.length, 3); assert(milestonesGame.questRefreshAt > Date.now());
-assert.strictEqual(claimQuestInGame(milestonesGame, 'level_4'), milestonesGame);
 const rotating = { ...milestonesGame, quests: ['skeleton', 'spider', 'goblin'], questProgress: { skeleton: 5, spider: 2, goblin: 4 }, questBaselines: {}, questClaimed: milestones, questRefreshAt: 1000 };
 assert.strictEqual(refreshQuests(rotating, 999), rotating);
 const rotated = refreshQuests(rotating, 1000); assert(rotated.quests.includes('skeleton')); assert(rotated.quests.includes('goblin')); assert(!rotated.quests.includes('spider')); assert.equal(rotated.questRefreshAt, 301000);
 const newQuest = rotated.quests.find(id => !['skeleton', 'goblin'].includes(id)); assert.equal(questProgressValue(rotated, questCatalog.find(q => q.id === newQuest)), 0);
 const legacyQuest = migrateGame({ ...newGame(), level: 4, quests: ['spider'], questProgress: { spider: 7 }, questClaimed: {} }); assert.equal(legacyQuest.questProgress.spider, 7); assert.deepEqual(legacyQuest.quests, ['spider']);
 
-assert.equal(step({ ...wonTutorial, overviewSeen: true }, { menu: 'Merchant' }), null);
-assert.equal(step({ ...wonTutorial, overviewSeen: true }, { scene: 'field' }), null);
 const caveTestRandom = Math.random; Math.random = () => 0; assert.equal(makeEnemyStats(1, 'goblin', 'field').enemyMaxHealth, Math.ceil(makeEnemyStats(1, 'goblin', 'tower').enemyMaxHealth / 2)); Math.random = caveTestRandom;
 
 assert.equal(openingPlayerName('  '), 'bro'); assert.equal(openingPlayerName('  Anthony  '), 'Anthony'); assert.equal(openingPlayerName('a'.repeat(30)).length, 20);
@@ -809,7 +1098,13 @@ assert.equal(encounterEnemyCount({ tutorial: { battled: true } }, 5), 1);
 assert.equal(encounterEnemyCount({ tutorial: { won: true } }, 5), 3);
 assert.equal(encounterEnemyCount({ tutorial: { skipped: true } }, 5), 3);
 assert.equal(encounterEnemyCount({ tutorial: { completed: true } }, 1), 1);
-assert.equal(encounterEnemyCount({ tutorial: {} }, 0), 0); Math.random = oldEncounterRandom;
+assert.equal(encounterEnemyCount({ tutorial: {} }, 0), 0);
+Math.random = () => 0;
+assert.equal(encounterEnemyCount({ encounterArea: 'field', tutorial: {} }, 5, 2), 1);
+assert.equal(encounterEnemyCount({ encounterArea: 'field', tutorial: { skipped: true } }, 5), 1);
+assert.equal(encounterEnemyCount({ encounterArea: 'field', tutorial: { skipped: true } }, 5, 3), 2);
+assert.equal(encounterEnemyCount({ encounterArea: 'tower', towerEncounter: true, tutorial: { completed: true } }, 5, 3), 4);
+Math.random = oldEncounterRandom;
 
 assert.equal(jumpArcHeight(0), 0); assert.equal(jumpArcHeight(.5), 90); assert(jumpArcHeight(.25) > 0 && jumpArcHeight(.25) < 90); assert(jumpArcHeight(1) < .001);
 
@@ -822,43 +1117,28 @@ assert.deepEqual(removeMerchantStock(duplicateStock, giftedSlash), duplicateStoc
 
 const noGold = { ...newGame(), gold: 0 }; const receivedSlash = purchaseMerchantCard(noGold, giftedSlash);
 assert.equal(receivedSlash.gold, 0); assert.equal(receivedSlash.cards.length, noGold.cards.length + 1); assert.equal(receivedSlash.cards.at(-1).role, 'slash'); assert.equal(receivedSlash.tutorial.bought, true); assert.strictEqual(purchaseMerchantCard(receivedSlash, giftedSlash), receivedSlash);
-const paidSlash = { ...giftedSlash, stockId: 'stock-1' }; assert.strictEqual(purchaseMerchantCard(noGold, paidSlash), noGold); const paidPurchase = purchaseMerchantCard({ ...noGold, gold: 50 }, paidSlash); assert.equal(paidPurchase.gold, 10); assert.equal(paidPurchase.questProgress.cards, 1);
+const paidSlash = { ...giftedSlash, stockId: 'stock-1' }; assert.strictEqual(purchaseMerchantCard(noGold, paidSlash), noGold); const earlyBuyer = { ...noGold, gold: 50 }; assert.strictEqual(purchaseMerchantCard(earlyBuyer, paidSlash), earlyBuyer); const paidPurchase = purchaseMerchantCard({ ...createRun(true), gold: 50 }, paidSlash); assert.equal(paidPurchase.gold, 10); assert.equal(paidPurchase.questProgress.cards, 1);
 
-const newRenGame = newGame(); assert.equal(renHasNews(newRenGame), false);
-const renAfterTutorial = { ...newRenGame, level: 5, tutorial: { completed: true } }; assert.equal(renHasNews(renAfterTutorial), true);
-assert.equal(renHasNews({ ...renAfterTutorial, tutorial: { completed: true, renRockTalked: true } }), false);
-assert.equal(renHasNews({ ...renAfterTutorial, questProgress: { rock_clear: 1 } }), true);
-assert.equal(renHasNews({ ...newRenGame, level: 5, tutorial: { skipped: true } }), true);
+const newRenGame = newGame(); assert.equal(merchantHasNews(newRenGame), false);
+assert.equal(merchantHasNews({ ...newRenGame, tutorial: boughtTutorial }), true);
+assert.equal(merchantHasNews({ ...newRenGame, tutorial: briefed }), false);
 assert.deepEqual(activeQuests({ ...newGame(), quests: ['goblin'], questClaimed: milestones }).map(q => q.id), ['goblin']);
-const rockMilestone = claimQuestInGame({ ...newGame(), gold: 0, tutorial: { renRockTalked: true }, questProgress: { rock_clear: 1 } }, 'rock_clear'); assert.equal(rockMilestone.gold, 500); assert.equal(rockMilestone.questClaimed.rock_clear, true);
 
-const oldCave = { rosterVersion: 2, roster: Array.from({ length: 5 }, (_, id) => ({ id })), defeatedUntil: { 0: 10, 1: 10, 2: 10 } };
-const trimmedCave = expandAreaRoster('cave', oldCave, 3); assert.equal(trimmedCave.roster.length, 3); assert.deepEqual(trimmedCave.roster.map(e => e.id), [0, 1, 3]); assert.deepEqual(trimmedCave.defeatedUntil, oldCave.defeatedUntil);
-assert.strictEqual(expandAreaRoster('cave', oldCave, 3, true), oldCave);
 const caveStatRandom = Math.random; Math.random = () => 0; const caveStats = makeEnemyStats(4, 'golem', 'cave'), plainStats = makeEnemyStats(4, 'golem', 'tower'); Math.random = caveStatRandom; assert.equal(caveStats.enemyMaxHealth, Math.ceil(plainStats.enemyMaxHealth * .75)); assert.equal(caveStats.enemyPower, Math.ceil(plainStats.enemyPower * .75));
-assert.equal(renTips.length, 10); for (let last = 0; last < 10; last++) { assert.notEqual(pickRenTip(last, () => 0), last); assert.notEqual(pickRenTip(last, () => .999), last); }
+assert.equal(merchantTips.length, 10); for (let last = 0; last < 10; last++) { assert.notEqual(pickMerchantTip(last, () => 0), last); assert.notEqual(pickMerchantTip(last, () => .999), last); }
 const themeStorage = globalThis.localStorage; globalThis.localStorage = { getItem: () => null }; assert.equal(defaultTheme(), 'dark'); globalThis.localStorage = { getItem: () => 'light' }; assert.equal(defaultTheme(), 'light'); globalThis.localStorage = { getItem: () => 'unexpected' }; assert.equal(defaultTheme(), 'dark'); if (themeStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = themeStorage;
 
 const throwingStorage = globalThis.localStorage; globalThis.localStorage = { getItem: () => { throw new Error('storage blocked'); } }; assert.equal(defaultTheme(), 'dark'); if (throwingStorage === undefined) delete globalThis.localStorage; else globalThis.localStorage = throwingStorage;
 
-// Lily's story is offered after claiming the Rocky Pass quest and survives saves.
-const lilyLead = { ...newGame(), tutorial: { completed: true, renRockTalked: true }, questClaimed: { rock_clear: true } };
-assert.equal(renNewsKind(lilyLead), 'lily'); assert(!activeQuests(lilyLead).some(quest => quest.id === 'forest_clear'));
-const lilyAccepted = { ...lilyLead, tutorial: { ...lilyLead.tutorial, renLilyTalked: true } };
-assert.equal(renNewsKind(lilyAccepted), null); assert(activeQuests(lilyAccepted).some(quest => quest.id === 'forest_clear'));
-const lastForestEnemy = { ...lilyAccepted, enemyAppearance: { id: 2, type: 'werewolf', level: 17, area: 'forest' }, worldAreas: { forest: { roster: [{ id: 0 }, { id: 1 }, { id: 2 }], defeatedUntil: { 0: 1, 1: 1 } } } };
-const forestWin = awardVictory(lastForestEnemy); assert.equal(forestWin.questProgress.forest_clear, 1); assert.equal(forestCleared(forestWin), true);
-assert.deepEqual(areaEnemiesForGame(forestWin, 'forest', forestWin.worldAreas.forest, Date.now() + 999999), []);
-const savedForest = migrateGame(JSON.parse(JSON.stringify(forestWin))); assert.equal(forestCleared(savedForest), true); assert.equal(forestCleared(newGame(savedForest.level, savedForest.cards, savedForest.gold, savedForest.backpack, savedForest.crew, savedForest)), true);
-const claimedLily = claimQuestInGame(forestWin, 'forest_clear'); assert.equal(claimedLily.questClaimed.forest_clear, true); assert(!activeQuests(claimedLily).some(quest => quest.id === 'forest_clear')); assert.equal(forestCleared(claimedLily), true);
-
-const levelSegments = xpRewardSegments({ level: 3, reward: { oldLevel: 1, oldXp: 90, gained: 250 } });
-assert.deepEqual(levelSegments.map(segment => [segment.level, segment.from, segment.to, segment.maximum, segment.leveled]), [[1, 90, 100, 100, true], [2, 0, 125, 125, true], [3, 0, 115, 150, false]]);
-const noLevelSegments = xpRewardSegments({ level: 1, reward: { oldLevel: 1, oldXp: 10, gained: 20 } }); assert.equal(noLevelSegments[0].to, 30); assert.equal(noLevelSegments[0].leveled, false);
 
 const twinTiming = { role: 'twin_fang', value: 8 }; assert.deepEqual(attackHitSchedule(twinTiming), [0, 600]); assert.equal(attackAnimationDuration(twinTiming), 1320);
 const tripleTiming = { role: 'triple_cut', value: 3 }; assert.deepEqual(attackHitSchedule(tripleTiming), [0, 600, 1080]); assert.equal(attackAnimationDuration(tripleTiming), 1584);
 const longTiming = { role: 'blade_storm', value: 20 }, longHits = attackHitSchedule(longTiming); assert.equal(longHits.length, 20); assert(longHits.every((time, index) => index === 0 || time > longHits[index - 1])); assert(attackAnimationDuration(longTiming) < 4000); assert(attackAnimationDuration(longTiming) > longHits.at(-1)); assert.equal(hitInterval(19, 20), 100);
+const finishingBarrage = { role: 'rubber_barrage', value: 4, level: 1 };
+assert.equal(attackHitsBeforeDefeat({ ...newGame(), enemyHealth: 2 }, finishingBarrage), 1);
+assert.equal(attackHitsBeforeDefeat({ ...newGame(), enemyHealth: 2, enemyBlock: 8 }, finishingBarrage), 3);
+assert.equal(attackHitsBeforeDefeat({ ...newGame(), battleEnemies: [{ enemyHealth: 2 }, { enemyHealth: 12 }] }, finishingBarrage), 3);
+assert.equal(attackHitsBeforeDefeat({ ...newGame(), enemyHealth: 7 }, finishingBarrage, 10), 1);
 
 // Power grants one damage for every five complete points, independently of gear.
 const powerCard = { role: 'slash', value: 9 };
@@ -866,7 +1146,7 @@ for (const [power, expected] of [[0, 9], [1, 9], [4, 9], [5, 10], [9, 10], [10, 
   assert.equal(attackDamagePerHit({ ...newGame(), power }, powerCard), expected);
 }
 assert.equal(attackDamagePerHit({ ...newGame(), power: 4, equipment: ['relic'] }, powerCard), 12);
-assert.equal(attackDamagePerHit({ ...newGame(), power: 10 }, { role: 'quick_slash', value: 3 }), 3);
+assert.equal(attackDamagePerHit({ ...newGame(), power: 10 }, { role: 'stab', value: 3 }), 3);
 // Multi-hit previews use the real attack formula and clamp at zero.
 const previewGame = { ...newGame(), power: 3, skills: { attack: 1 }, focused: true, elasticAttacks: 1, elasticBonus: 2, targetEnemy: 1 };
 const previewCard = { role: 'rock_sling', value: 2 }, previewEnemy = { enemyHealth: 30, enemyHit: 0 };
@@ -880,59 +1160,147 @@ const collectionStart = newGame(); assert(collectionStart.cards.every(card => kn
 const discoveryGift = purchaseMerchantCard(collectionStart, { ...shopCards.find(card => card.role === 'slash'), stockId: 'tutorial-slash' });
 const afterSelling = { ...discoveryGift, cards: discoveryGift.cards.filter(card => card.role !== 'slash'), draw: discoveryGift.draw.filter(card => card.role !== 'slash') }; assert(knownCardRoles(afterSelling).includes('slash'));
 const reloadedCollection = migrateGame(JSON.parse(JSON.stringify(afterSelling))); assert(knownCardRoles(reloadedCollection).includes('slash'));
-const specialMiner = { ...newGame(), miner: { ...newGame().miner, recruited: true, specialSlots: [{ id: 'owned-drill', role: 'drill' }] } }; assert(knownCardRoles(migrateGame(specialMiner)).includes('drill'));
-const packDiscovery = addPackToGame({ ...newGame(), gold: 300 }, [{ id: 'new-card', role: 'lightning_cloud', value: 5 }], 'standard'); assert(knownCardRoles(packDiscovery).includes('lightning_cloud'));
 
-// The Tower unlocks at level 10, is connected to the forest, and has no encounters.
-assert.match(areaAccessMessage({ ...explorer, level: 10 }, 'tower'), /Ren/); assert.equal(areaAccessMessage({ ...explorer, level: 11, tutorial: { ...explorer.tutorial, renTowerTalked: true } }, 'tower'), '');
-assert.equal(createEnemies('tower', 10).length, 3); assert(createEnemies('tower', 10).every(enemy => enemy.level === 20)); assert.deepEqual(createChests('tower'), []); assert.equal(areaEnemiesForGame(explorer, 'tower', { roster: [{ id: 1 }], defeatedUntil: {} }).length, 1);
-assert.equal(claimedLily.gold, forestWin.gold + 500);
+const packDiscovery = addPackToGame({ ...createRun(true), gold: 300 }, [{ id: 'new-card', role: 'lightning_cloud', value: 5 }], 'standard');
+assert(!knownCardRoles(packDiscovery).includes('lightning_cloud'));
+const revealedPack = markCardsSeen(packDiscovery, packDiscovery.pendingPack);
+assert(knownCardRoles(revealedPack).includes('lightning_cloud'));
+assert.strictEqual(markCardsSeen(revealedPack, packDiscovery.pendingPack), revealedPack);
+assert(knownCardRoles(resolvePackCards(packDiscovery, ['new-card'], 'sell')).includes('lightning_cloud'));
+
+const rarityBoundaries = [
+  ['common', .599, .349], ['uncommon', .6, .35], ['uncommon', .869, .679],
+  ['rare', .87, .68], ['rare', .969, .899], ['epic', .97, .9],
+  ['epic', .994, .979], ['legendary', .995, .98],
+];
+for (const [rarity, normalRoll, rareRoll] of rarityBoundaries) {
+  assert(rollChestCards(false, () => normalRoll).every(card => cardRarity(card) === rarity));
+  assert(rollChestCards(true, () => rareRoll).every(card => cardRarity(card) === rarity));
+}
+
+// Expedition progression is positional, including on lower-level runs.
+const permutations = new Set(Array.from({ length: 30 }, () => createExpedition().order.join('/')));
+assert(permutations.size > 1);
+for (const order of permutations) {
+  const stops = order.split('/');
+  assert.deepEqual([...new Set(stops.slice(0, 4))].sort(), ['desert', 'field', 'forest', 'peaks']);
+  assert.equal(stops[4], 'tower');
+}
+let expedition = createExpedition('peaks');
+assert.equal(expedition.revealed, 0);
+let totalRooms = 0;
+while (totalRooms < 17) {
+  const area = expedition.order[expedition.index];
+  const data = createRouteRoom(expedition, 1);
+  const bossRoom = expedition.room === (area === 'tower' ? 5 : 3);
+  const chestArea = createRouteChestArea(expedition);
+  const roomGame = { ...newGame(), route: expedition, worldAreas: { [area]: data }, chestAreas: { [area]: chestArea } };
+  assert.equal(routeExitReady(roomGame), false);
+  const roster = data.roster;
+  if (bossRoom) {
+    assert.equal(roster.length, 1);
+    assert(roster[0].elite);
+    assert.equal(roster[0].guards.length, 3);
+  } else assert(roster.length >= 3);
+  const cleared = { ...data, defeatedUntil: Object.fromEntries(roster.map(foe => [foe.id, true])) };
+  assert.deepEqual(visibleAreaEnemies(cleared, Number.MAX_SAFE_INTEGER), []);
+  let afterBattle = { ...roomGame, worldAreas: { [area]: cleared } };
+  totalRooms++;
+  if (totalRooms < 17) {
+    const chest = chestArea.chests[0];
+    assert(chest.x < 94);
+    assert.equal(chest.rare, bossRoom || area === 'tower');
+    assert(!routeExitReady(afterBattle));
+    const choices = rollChestCards(chest.rare, () => .4);
+    assert.equal(new Set(choices.map(card => card.role)).size, 3);
+    assert.strictEqual(claimRoomChest(roomGame, area, chest.id, null, choices), roomGame);
+    const chestOre = rollChestOre(afterBattle, null, sequence([.1, .3]));
+    const oreFreeSlots = { ...afterBattle, bagCapacity: 1, backpack: [] };
+    assert.equal(chestOre, 'iron_ore');
+    assert.equal(rollChestOre(oreFreeSlots, 'common', () => .1), null);
+    assert.equal(rollChestOre(afterBattle, null, () => .25), null);
+    afterBattle = claimRoomChest(afterBattle, area, chest.id, null, choices, chestOre);
+    assert.equal(afterBattle.pendingChestOre, 'iron_ore');
+    assert(afterBattle.backpack.includes('junk:iron_ore'));
+    assert(afterBattle.gold > roomGame.gold);
+    assert.equal(afterBattle.pendingChestGold, afterBattle.gold - roomGame.gold);
+    if (bossRoom) assert.equal(afterBattle.route.revealed, expedition.index + 2);
+    assert.strictEqual(claimRoomChest(afterBattle, area, chest.id, null, choices), afterBattle);
+    assert(!routeExitReady(afterBattle));
+    const reloaded = migrateGame(JSON.parse(JSON.stringify(afterBattle)));
+    assert.deepEqual(reloaded.pendingChestCards.map(card => card.id), choices.map(card => card.id));
+    assert(choices.every(card => knownCardRoles(reloaded).includes(card.role)));
+    assert.strictEqual(chooseChestCard(reloaded, 'unknown-card'), reloaded);
+    const skipped = chooseChestCard(reloaded, null);
+    assert.deepEqual(skipped.pendingChestCards, []);
+    assert.equal(skipped.pendingChestGold, 0);
+    assert.equal(skipped.gold, reloaded.gold);
+    assert.strictEqual(skipped.cards, reloaded.cards);
+    assert.strictEqual(skipped.draw, reloaded.draw);
+    assert.strictEqual(skipped.questProgress, reloaded.questProgress);
+    assert.strictEqual(chooseChestCard(skipped, null), skipped);
+    assert(routeExitReady(skipped));
+    afterBattle = chooseChestCard(reloaded, choices[0].id);
+    assert.equal(afterBattle.gold, reloaded.gold);
+    assert.equal(afterBattle.pendingChestGold, 0);
+    assert.equal(afterBattle.cards.length, roomGame.cards.length + 1);
+    assert(afterBattle.cards.some(card => card.id === choices[0].id));
+    assert(!afterBattle.cards.some(card => card.id === choices[1].id));
+    assert.strictEqual(chooseChestCard(afterBattle, choices[1].id), afterBattle);
+    assert(routeExitReady(afterBattle));
+    const next = nextRouteRoom(afterBattle.route);
+    assert.equal(routeClearCount(next), totalRooms);
+    const campSave = migrateGame(JSON.parse(JSON.stringify({ ...afterBattle, route: next })));
+    assert.deepEqual(campSave.route, next);
+    expedition = next;
+  } else {
+    const enemies = [roster[0], ...roster[0].guards].map(enemy => ({ enemyHealth: 0, enemyAppearance: { ...enemy, area: 'tower', towerFloor: 5 } }));
+    const wonExpedition = awardGroupVictory({ ...roomGame, battleEnemies: enemies });
+    assert.equal(wonExpedition.result, 'You win!');
+    assert.equal(wonExpedition.route.won, true);
+    assert.equal(routeClearCount(wonExpedition.route), 17);
+    assert.equal(routeExitReady(wonExpedition), false);
+  }
+}
+assert(createEnemies('cave').every(enemy => enemy.x < 55));
+assert(!activeQuests({ ...explorer, quests: ['forest_clear'], tutorial: { skipped: true, renLilyTalked: true } }).some(quest => quest.id === 'forest_clear'));
 const rarityRanks = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 }; const sortedCollection = cardCollectionCatalog().map(card => rarityRanks[cardRarity(card)]); assert(sortedCollection.every((rank, i) => i === 0 || rank >= sortedCollection[i - 1]));
 const towerRng = Math.random; Math.random = () => 0; const baselineStats = makeEnemyStats(10, 'golem', 'tower'); for (const area of ['desert', 'peaks', 'forest']) { const changedStats = makeEnemyStats(10, 'golem', area); assert.equal(changedStats.enemyMaxHealth, Math.ceil(baselineStats.enemyMaxHealth * .6)); assert.equal(changedStats.enemyMove.damage, Math.max(1, Math.round(baselineStats.enemyMove.damage * .6))); } Math.random = towerRng;
 
-// Lily's farming economy, saved progress, and farmer-only cards.
 assert.equal(xpNeeded(10), 475); assert.equal(xpNeeded(11), 594); assert.equal(xpNeeded(12), 743);
-const freshFarm = { ...newGame(10), gold: 5000, tutorial: { lilyIntroduced: true, completed: true, renRockTalked: true, renLilyTalked: true, renTowerTalked: true }, questProgress: { forest_clear: 1 }, backpack: [], eggs: [], bagCapacity: 30 };
-assert.equal(renNewsKind({ ...freshFarm, level: 11, tutorial: { ...freshFarm.tutorial, renTowerTalked: false } }), 'tower'); assert.equal(renNewsKind(freshFarm), null);
-let farming = hireFarmer(freshFarm, 1000); assert.equal(farming.gold, 4900); assert.equal(farming.farmers.length, 1); assert.equal(farming.farmers[0].nextHarvestAt, 121000); assert.equal(farmerSlotCount(farming.farmers[0]), 1);
-let firstHarvest = advanceFarmer(farming.farmers[0], 121000, () => .1); assert.deepEqual(firstHarvest.crops, ['wheat']); assert.equal(firstHarvest.nextHarvestAt, 241000);
-let harvestGame = { ...farming, farmers: [firstHarvest] }; let collectedFarm = collectFarmerCrops(harvestGame, 0, 121000); assert.deepEqual(collectedFarm.backpack, ['crop:wheat']); assert.equal(sellCrops(collectedFarm).gold, collectedFarm.gold + 18);
-assert.equal(migrateGame(JSON.parse(JSON.stringify(collectedFarm))).farmers.length, 1); assert.equal(newGame(collectedFarm.level, collectedFarm.cards, collectedFarm.gold, collectedFarm.backpack, collectedFarm.crew, collectedFarm).farmers.length, 1);
-const farmerCards = [{ id: 'fc1', role: 'crate', level: 1 }, { id: 'fc2', role: 'sun_charm', level: 1 }, { id: 'fc3', role: 'compost', level: 1 }, { id: 'mine-card', role: 'drill', level: 1 }]; farming = { ...farming, specialCards: farmerCards };
-assert.strictEqual(setFarmerSpecialCard(farming, 0, 1, 'fc2', 1000), farming); assert.strictEqual(setFarmerSpecialCard(farming, 0, 0, 'mine-card', 1000), farming);
-let equippedFarm = setFarmerSpecialCard(farming, 0, 0, 'fc1', 1000); assert.equal(farmerCapacity(equippedFarm.farmers[0]), 15); assert(!equippedFarm.specialCards.some(card => card.id === 'fc1'));
-equippedFarm = buyFarmerCardSlot(equippedFarm, 0); assert.equal(farmerSlotCount(equippedFarm.farmers[0]), 2); equippedFarm = setFarmerSpecialCard(equippedFarm, 0, 1, 'fc2', 1000); assert.equal(farmerMultiplier(equippedFarm.farmers[0]), 1.5); assert.equal(equippedFarm.farmers[0].nextHarvestAt, 81000);
-equippedFarm = buyFarmerCardSlot(equippedFarm, 0); assert.equal(farmerSlotCount(equippedFarm.farmers[0]), 3); equippedFarm = setFarmerSpecialCard(equippedFarm, 0, 2, 'fc3', 1000); assert.equal(farmerYield(equippedFarm.farmers[0]), 2);
-const doubled = advanceFarmer(equippedFarm.farmers[0], 81000, () => .1); assert.deepEqual(doubled.crops, ['wheat', 'wheat']);
-let improvedFarm = upgradeSpecialCard(equippedFarm, 'fc1', 1000); assert.equal(farmerCapacity(improvedFarm.farmers[0]), 20); improvedFarm = upgradeSpecialCard(improvedFarm, 'fc2', 1000); assert(Math.abs(farmerMultiplier(improvedFarm.farmers[0]) - 1.55) < .00001); improvedFarm = upgradeSpecialCard(improvedFarm, 'fc3', 1000); assert.equal(farmerYield(improvedFarm.farmers[0]), 3); assert(knownCardRoles(improvedFarm).includes('compost'));
-const removedCrate = setFarmerSpecialCard(improvedFarm, 0, 0, null, 1000); assert.equal(farmerCapacity(removedCrate.farmers[0]), 5); assert(removedCrate.specialCards.some(card => card.id === 'fc1'));
-let wander = advanceFarmerMotion(null, 24, () => .5); wander = advanceFarmerMotion(wander, 24, () => .9); assert.equal(wander.moving, false); assert(wander.target > 24);
-
-// Forest and future Tower enemies award 25% more base gold.
-const areaGoldRandom = Math.random; Math.random = () => 0;
-const forestReward = awardVictory({ ...newGame(10), enemyAppearance: { type: 'werewolf', level: 17, area: 'forest' } });
-const towerReward = awardVictory({ ...newGame(10), enemyAppearance: { type: 'future', level: 10, area: 'tower' } });
-Math.random = areaGoldRandom; assert.equal(forestReward.reward.gold, 75); assert.equal(towerReward.reward.gold, 80);
-const removedSun = setFarmerSpecialCard(equippedFarm, 0, 1, null, 1000); assert.equal(removedSun.farmers[0].nextHarvestAt, 121000); assert.equal(farmerMultiplier(removedSun.farmers[0]), 1);
-const nearlyFullFarmer = { ...equippedFarm.farmers[0], crops: Array(14).fill('wheat'), nextHarvestAt: 81000 }; assert.equal(advanceFarmer(nearlyFullFarmer, 81000, () => .1).crops.length, 15); assert.equal(advanceFarmer(nearlyFullFarmer, 81000, () => .1).nextHarvestAt, null);
-const wrongWorker = { ...newGame(), specialCards: [{ id: 'wrong-crate', role: 'crate' }], miner: { ...newGame().miner, recruited: true, specialSlots: [] } }; assert.strictEqual(setMinerSpecialCard(wrongWorker, 'miner', 0, 'wrong-crate', 1000), wrongWorker);
-
-const collectorFarm = { ...farming, gold: 600, farmers: [{ ...farming.farmers[0], crops: Array(5).fill('wheat'), nextHarvestAt: null }] };
-const hiredCollector = hireCollector(collectorFarm, 1000);
-assert.equal(hiredCollector.gold, 100);
-const collectedByGus = advanceFarmWithCollector(hiredCollector, 1000, () => .1);
-assert.equal(collectedByGus.gold, 190);
-assert.equal(collectedByGus.farmers[0].crops.length, 0);
-const offlineGus = advanceFarmWithCollector(collectedByGus, 601000, () => .1);
-assert.equal(offlineGus.gold, 280);
-assert.equal(offlineGus.collectorGold, 180);
-assert.equal(offlineGus.farmers[0].crops.length, 0);
-assert.equal(hireCollector(hiredCollector, 1000), hiredCollector);
+// Base gold is consistent across enemy types. Each route room adds 20%.
+for (const zone of ['field', 'cave', 'desert', 'peaks', 'forest', 'tower']) {
+  const reward = awardVictory({ ...newGame(10), enemyAppearance: { type: 'foe', level: 10, area: zone } });
+  assert.equal(reward.reward.gold, 56, zone);
+}
+const balanceRoute = createExpedition('desert');
+const nextBalanceRoom = nextRouteRoom(balanceRoute);
+const newBalanceArea = nextRouteRoom({ ...balanceRoute, room: 3 });
+assert.equal(routeEnemyMultiplier(balanceRoute), 1);
+assert.equal(routeEnemyMultiplier(nextBalanceRoom), 1.1);
+assert.equal(routeEnemyMultiplier(newBalanceArea) / routeEnemyMultiplier({ ...balanceRoute, room: 3 }), 1.25);
+assert.equal(routeGoldMultiplier(nextBalanceRoom), 1.2);
+assert(Math.abs(routeGoldMultiplier(newBalanceArea) / routeGoldMultiplier({ ...balanceRoute, room: 3 }) - 1.2) < 1e-10);
+const roomReward = { ...newGame(), route: nextBalanceRoom, enemyAppearance: { type: 'foe', area: 'desert' } };
+assert.equal(awardVictory(roomReward).reward.gold, 67);
+assert.equal(awardVictory({ ...roomReward, defeatCounts: { foe: 100 } }).reward.gold, 67);
+const routeStatRandom = Math.random;
+try {
+  Math.random = () => 0;
+  const baseStats = makeEnemyStats(1, 'scorpion', 'desert', true, 1, routeEnemyMultiplier(balanceRoute));
+  const deeperStats = makeEnemyStats(2, 'scorpion', 'desert', true, 1, routeEnemyMultiplier(nextBalanceRoom));
+  assert.equal(deeperStats.enemyHealth, Math.ceil(baseStats.enemyHealth * 1.1));
+  assert.equal(deeperStats.enemyMove.damage, Math.round(baseStats.enemyMove.damage * 1.1));
+} finally {
+  Math.random = routeStatRandom;
+}
+const legacyCrops = { ...newGame(), gold: 50, backpack: ['crop:wheat'] };
+assert.equal(sellVendorItem(legacyCrops, 0, 'merchant').gold, 68);
 
 const groupRewardRandom = Math.random;
 Math.random = () => 0;
 const groupEnemy = i => ({ enemyAppearance: { id: i, type: `foe${i}`, level: 1, area: 'field' }, enemyHealth: 0 });
-for (const [count, expected] of [[1, 28], [2, 70], [3, 126]]) {
+for (const [count, expected] of [[1, 56], [2, 112], [3, 168]]) {
   const start = { ...newGame(), battleEnemies: Array.from({ length: count }, (_, i) => groupEnemy(i)) };
   const victory = awardGroupVictory(start);
   assert.equal(victory.reward.gold, expected);
@@ -948,15 +1316,6 @@ assert.equal(trashInventoryItem(trashGame, { kind: 'item', index: 0, entry: 'jun
 const equippedTrash = { ...trashGame, equipment: ['iron_legs'] };
 assert.equal(trashInventoryItem(equippedTrash, { kind: 'item', index: 0, entry: 'gear:iron_legs' }), equippedTrash);
 
-const minerCollectorGame = { ...newGame(), gold: 600, miner: { ...newMiner(), recruited: true, ores: Array(5).fill('copper_ore'), nextMineAt: null } };
-const hiredAlice = hireMinerCollector(minerCollectorGame, 1000);
-assert.equal(hiredAlice.gold, 100);
-const aliceCollected = advanceMinersWithCollector(hiredAlice, 1000);
-assert.equal(aliceCollected.gold, 175);
-assert.equal(aliceCollected.minerCollectorGold, 75);
-assert.equal(aliceCollected.miner.ores.length, 0);
-assert(aliceCollected.miner.nextMineAt > 1000);
-assert.equal(hireMinerCollector(hiredAlice, 1000), hiredAlice);
 
 const unrelatedPet = { name: 'Pip', rarity: 'common', block: 6, instanceId: 'pip', xp: 300 };
 const bredParent = { ...childPet, instanceId: 'child' };
@@ -1005,6 +1364,21 @@ let cueTurn = startPlayerTurn({ ...traitGame, pets: [{ block: 4, heal: 2, turnGo
 const cueOrder = []; while (cueTurn.phase === 'pet-block') { cueOrder.push(cueTurn.petCue.type); cueTurn = finishPetBlock(cueTurn); }
 assert.deepEqual(cueOrder, ['block', 'heal', 'gold', 'energy', 'draw']);
 const drainGame = { ...newGame(), phase: 'player', health: 50, enemyHealth: 20, pets: [{ drain: 3, stunChance: 100 }], activePet: 0 };
+const drainFlight = startPetAttack({ ...drainGame, enemyBlock: 1 });
+const drainImpact = landPetAttack(drainFlight);
+assert.equal(drainFlight.health, 50);
+assert.equal(drainFlight.enemyHealth, 20);
+assert.equal(drainImpact.phase, 'pet-attack');
+assert.equal(drainImpact.petCue.damage, petEffectiveTraits(drainGame.pets[0]).drain - 1);
+assert.equal(drainImpact.health, 50 + drainImpact.petCue.damage);
+assert.equal(drainImpact.enemyBlock, 0);
+assert.strictEqual(landPetAttack(drainImpact), drainImpact);
+const stunFlight = resolvePetAttack(drainImpact);
+assert.equal(stunFlight.petCue.type, 'stun');
+assert.equal(stunFlight.health, drainImpact.health);
+assert.equal(stunFlight.enemyHealth, drainImpact.enemyHealth);
+assert.equal(stunFlight.stunTurns, 0);
+assert.equal(landPetAttack(stunFlight).stunTurns, 1);
 let drainResult = startPetAttack(drainGame); while (drainResult.phase === 'pet-attack') drainResult = resolvePetAttack(drainResult); assert.equal(drainResult.health, 50 + petEffectiveTraits(drainGame.pets[0]).drain); assert.equal(drainResult.enemyHealth, 20 - petEffectiveTraits(drainGame.pets[0]).drain); assert.equal(drainResult.stunTurns, 1); Math.random = chanceTestRandom;
 
 const petTraitTestRandom = Math.random;
@@ -1071,30 +1445,24 @@ assert.equal(cappedChild.offspring.stunChance, 50); assert.equal(cappedChild.off
 const oldChanceSave = { ...newGame(), pets: [{ stunChance: 90, energyChance: 70, weakenPercent: 80 }], eggs: [{ type: 'rare', offspring: { stunChance: 70, energyChance: 60 } }] };
 const cappedSave = capSavedPetChances(oldChanceSave); assert.equal(cappedSave.pets[0].stunChance, 50); assert.equal(cappedSave.pets[0].energyChance, 50); assert.equal(cappedSave.pets[0].weakenPercent, 80); assert.equal(cappedSave.eggs[0].offspring.stunChance, 50); assert.equal(capSavedPetChances(cappedSave), cappedSave);
 
-const dynamiteMiner = { ...newMiner(), recruited: true, nextMineAt: 1000, specialSlots: [{ id: 'dyn', role: 'dynamite', level: 4 }] };
-assert.equal(minerYield(dynamiteMiner), 5);
+
 const dynamiteRandom = Math.random; Math.random = () => .2;
-assert.equal(advanceMiner(dynamiteMiner, 1000).ores.length, 5);
-assert.equal(advanceMiner({ ...dynamiteMiner, ores: ['copper_ore', 'iron_ore', 'gold_ore', 'iron_ore'] }, 1000).ores.length, 5);
+
+
 Math.random = dynamiteRandom;
-assert.equal(specialUpgradeCost({ role: 'dynamite', level: 4 }), null);
-assert.equal(specialUpgradeCost({ role: 'compost', level: 4 }), null);
-assert.equal(specialUpgradeCost({ role: 'drill', level: 11 }), null);
-assert.equal(specialUpgradeCost({ role: 'sun_charm', level: 11 }), null);
-assert.equal(minerDrillMultiplier({ specialSlots: [{ role: 'drill', level: 50 }] }), 2);
-assert.equal(farmerMultiplier({ specialSlots: [{ role: 'sun_charm', level: 50 }] }), 2);
-assert.equal(farmerYield({ specialSlots: [{ role: 'compost', level: 50 }] }), 5);
+
+
 const maxDynamite = { ...newGame(), gold: 100000, specialCards: [{ id: 'max-dyn', role: 'dynamite', level: 4 }] };
-assert.equal(upgradeSpecialCard(maxDynamite, 'max-dyn'), maxDynamite);
+
 
 assert.equal(breedCost([{ rarity: 'common', attack: 2 }, { rarity: 'rare', block: 2, heal: 2 }]), 143);
 const newTraitsRng = Math.random; Math.random = () => 0;
 const drawTraitGame = { ...newGame(), pets: [{ drawChance: 25 }], activePet: 0, hand: [], discard: [], draw: Array.from({ length: 5 }, (_, i) => ({ id: `draw-${i}` })) };
-let bonusDrawTurn = startPlayerTurn(drawTraitGame); while (bonusDrawTurn.phase === 'pet-block') bonusDrawTurn = finishPetBlock(bonusDrawTurn); assert.equal(bonusDrawTurn.hand.length, 4);
+let bonusDrawTurn = startPlayerTurn(drawTraitGame); while (bonusDrawTurn.phase === 'pet-block') bonusDrawTurn = finishPetBlock(bonusDrawTurn); assert.equal(bonusDrawTurn.hand.length, 5);
 const silentPassivePet = { ...newGame(), pets: [{ attackPercent: 20, weakenPercent: 5, xpPercent: 10 }], activePet: 0, hand: [] };
 const silentPassiveTurn = startPlayerTurn(silentPassivePet); assert.equal(silentPassiveTurn.phase, 'player'); assert.equal(silentPassiveTurn.petCue, null);
 const attackTraitGame = { ...newGame(), power: 0, pets: [{ attackPercent: 20 }], activePet: 0 };
-assert.equal(attackDamagePerHit(attackTraitGame, { role: 'quick_slash', value: 10 }), Math.ceil(10 * (1 + petEffectiveTraits(attackTraitGame.pets[0]).attackPercent / 100)));
+assert.equal(attackDamagePerHit(attackTraitGame, { role: 'stab', value: 10 }), Math.ceil(10 * (1 + petEffectiveTraits(attackTraitGame.pets[0]).attackPercent / 100)));
 const noPetXp = awardVictory({ ...newGame(), enemyAppearance: { type: 'spider', level: 1, area: 'field' } });
 const petXp = awardVictory({ ...newGame(), pets: [{ xpPercent: 10 }], activePet: 0, enemyAppearance: { type: 'spider', level: 1, area: 'field' } });
 assert.equal(petXp.reward.gained, Math.round(noPetXp.reward.gained * (1 + petEffectiveTraits({ xpPercent: 10 }).xpPercent / 100)));
@@ -1108,10 +1476,10 @@ const noInheritance = breedEgg(parentA, parentB, () => .9);
 const dudPet = rollPet(noInheritance);
 assert.equal(isDudPet(dudPet), true); assert.equal(petDisplayRarity(dudPet), 'Dud');
 assert.equal(petSalePrice(dudPet), 0); assert.equal(canBreedTogether(dudPet, parentA), false);
-const eightyPercentEgg = breedEgg(parentA, parentB, () => .69);
-assert.ok(rollPet(eightyPercentEgg).attack > 0 && rollPet(eightyPercentEgg).block > 0);
-const eightyBoundaryEgg = breedEgg(parentA, parentB, () => .7);
-assert.equal(isDudPet(rollPet(eightyBoundaryEgg)), true);
+const highInheritanceEgg = breedEgg(parentA, parentB, () => .89);
+assert.ok(rollPet(highInheritanceEgg).attack > 0 && rollPet(highInheritanceEgg).block > 0);
+const inheritanceBoundaryEgg = breedEgg(parentA, parentB, () => .9);
+assert.equal(isDudPet(rollPet(inheritanceBoundaryEgg)), true);
 assert.equal(noInheritance.offspring.attack, 0); assert.equal(noInheritance.offspring.block, 0);
 const matchingParentRolls = [.1, .1, .9];
 const partialMatching = breedEgg(parentA, { ...parentB, attack: 4, block: 0 }, () => matchingParentRolls.shift() ?? .9);
@@ -1123,8 +1491,8 @@ assert.equal(petSalePrice({ rarity: 'rare', attack: 4, heal: 3, block: 4 }), 96)
 const multiTraitSale = sellPetFromGame({ ...newGame(), gold: 0, pets: [{ rarity: 'rare', attack: 4, heal: 3 }], activePet: null }, 0);
 assert.equal(multiTraitSale.gold, 84);
 
-assert.equal(petCapacityUpgradeCost(3), 300); assert.equal(petCapacityUpgradeCost(4), 450); assert.equal(petCapacityUpgradeCost(5), 675);
-assert.equal(rollSpecialStock().length, 4); assert.equal(new Set(rollSpecialStock()).size, 4);
+assert.equal(petCapacityUpgradeCost(5), 300); assert.equal(petCapacityUpgradeCost(10), 450); assert.equal(petCapacityUpgradeCost(15), 675);
+
 assert.equal(createCardPack('standard', () => 0).length, 1); assert.equal(createCardPack('standard', () => .999).length, 3);
 assert.equal(createCardPack('premium', () => 0).length, 3); assert.equal(createCardPack('premium', () => .999).length, 5);
 
@@ -1160,16 +1528,17 @@ assert.equal(PACKS.standard.price, 150); assert.equal(PACKS.premium.price, 300);
 
 // Relic effects are reflected in gameplay, and incubation retains progress when changed.
 const relicTest = { ...newGame(), equipment: ['amber', 'relic'] };
-assert.equal(attackDamagePerHit(relicTest, { role: 'quick_slash', value: 8 }), 10);
+assert.equal(attackDamagePerHit(relicTest, { role: 'stab', value: 8 }), 10);
 const shieldTest = { ...newGame(), equipment: ['relic'], hand: [shieldCard], energy: 5 };
 assert.equal(resolveBattleCard(shieldTest, shieldCard).block, 19);
-assert.equal(attackDamagePerHit({ ...newGame(), health: 39, maxHealth: 100, equipment: ['widows_ring'] }, { role: 'quick_slash', value: 8 }), 12);
-assert.equal(attackDamagePerHit({ ...newGame(), health: 40, maxHealth: 100, equipment: ['widows_ring'] }, { role: 'quick_slash', value: 8 }), 8);
+assert.equal(attackDamagePerHit({ ...newGame(), health: 39, maxHealth: 100, equipment: ['widows_ring'] }, { role: 'stab', value: 8 }), 12);
+assert.equal(attackDamagePerHit({ ...newGame(), health: 40, maxHealth: 100, equipment: ['widows_ring'] }, { role: 'stab', value: 8 }), 8);
 assert.equal(petEnemyMultiplier({ ...newGame(), equipment: ['vest'] }), .75);
-assert.equal(handLimit({ ...newGame(), equipment: ['scholars_deck'] }), 5);
+assert.equal(handLimit({ ...newGame(), equipment: ['scholars_deck'] }), 6);
 assert.equal(startPlayerTurn({ ...newGame(), health: 40, maxHealth: 100, equipment: ['blood_ring'] }).health, 50);
 assert.equal(petCollectionCapacity({ ...newGame(), petCapacity: 5, equipment: ['pet_satchel'] }), 8);
-const maxPetCapacity = { ...newGame(), gold: 10000, petCapacity: 5 }; assert.strictEqual(buyCapacityUpgrade(maxPetCapacity, 'pet-capacity'), maxPetCapacity);
+const expandedPetCollection = { ...newGame(), gold: 10000, petCapacity: 15, equipment: ['pet_satchel'] };
+assert.equal(petCollectionCapacity(buyCapacityUpgrade(expandedPetCollection, 'pet-capacity')), 23);
 assert.equal(shopPrice({ ...newGame(), equipment: ['silk_purse'] }, 100), 80);
 const clockEgg = { ...newGame(), equipment: ['warm_nest'], eggs: [{ type: 'common', readyAt: 91000, id: 'timer' }] };
 const warmed = syncNestEggs(clockEgg, 1000); assert.equal(warmed.eggs[0].readyAt, 61000);
@@ -1182,19 +1551,128 @@ assert.equal(makeEgg({ type: 'common', parents: [{ ...parentA, generation: 1 }, 
 assert.equal(makeEgg({ type: 'common', parents: [{ ...parentA, generation: 4 }, parentB] }, 0).readyAt, 135000);
 
 // Inheritance measures successful rolls per parent, not the number of distinct traits.
-assert.equal(eightyPercentEgg.inheritanceScore, 100);
+assert.equal(highInheritanceEgg.inheritanceScore, 100);
 assert.equal(partialInheritance.inheritanceScore, 50);
 assert.equal(noInheritance.inheritanceScore, 0);
 assert.equal(partialMatching.inheritanceScore, 50);
 assert.equal(makeEgg(partialInheritance, 123).inheritanceScore, 50);
 const lateCard = { id: 'late', role: 'slash', value: 9, level: 10 };
-const preLateCard = { ...lateCard, level: 9 };
-const originalCost = (10 + cardCost(lateCard) * 7 + lateCard.value * 1.4 + 9 * 12) * 1.25 * 1.2;
-assert.equal(cardUpgradeCost(lateCard), Math.ceil(originalCost * 2.5 / 5) * 5);
-assert(cardUpgradeCost(lateCard) > cardUpgradeCost(preLateCard) * 2);
-assert.equal(cardUpgradeCost({ ...lateCard, level: 20 }), null);
-assert.equal(specialUpgradeCost({ role: 'cart', level: 20 }), null);
-assert(specialUpgradeCost({ role: 'cart', level: 10 }) > specialUpgradeCost({ role: 'cart', level: 9 }) * 2);
+assert(cardUpgradeCost({ ...lateCard, level: 9 }) > 0);
+assert.equal(cardUpgradeCost(lateCard), null);
+const oversizedCard = { role: 'rubber_barrage', id: 'max-rubber', value: 363, level: 20, hits: 42 };
+assert.deepEqual(migrateGame({ ...newGame(), cards: [oversizedCard] }).cards[0], { ...oversizedCard, value: 38, level: 10, hits: 22 });
+const oversizedStorm = { role: 'blade_storm', id: 'old-storm', value: 12, level: 10, rarity: 'rare' };
+const migratedStorm = migrateGame({ ...newGame(), cards: [oversizedStorm], hand: [oversizedStorm] });
+assert.deepEqual(migratedStorm.cards[0], { ...oversizedStorm, value: 7, level: 5, rarity: 'epic' });
+assert.deepEqual(migratedStorm.hand[0], migratedStorm.cards[0]);
+assert.equal(cardUpgradeCost(migratedStorm.cards[0]), null);
+assert.ok(cardUpgradeCost({ ...migratedStorm.cards[0], level: 4 }) > 0);
+assert.ok(cardUpgradeCost({ ...oversizedCard, level: 9 }) > 0);
+assert.equal(cardUpgradeCost({ ...oversizedCard, level: 10 }), null);
+assert.equal(cardRarity({ ...oversizedCard, rarity: 'epic' }), 'legendary');
+const deckRemoval = { ...newGame(), gold: 1000, cards: [lateCard, oversizedCard], hand: [lateCard], draw: [lateCard], discard: [lateCard] };
+const thinned = removeDeckCard(deckRemoval, lateCard.id);
+assert.equal(thinned.gold, 900);
+assert.equal(cardRemovalCost(thinned), 110);
+assert.equal(cardRemovalCost({ cardRemovalCount: 3 }), 133);
+assert.deepEqual(thinned.cards, [oversizedCard]);
+assert.deepEqual([thinned.hand, thinned.draw, thinned.discard], [[], [], []]);
+assert.equal(removeDeckCard(thinned, oversizedCard.id), thinned);
+assert.equal(removeDeckCard({ ...deckRemoval, gold: 99 }, lateCard.id).cards.length, 2);
+const visiting = { ...deckRemoval, cards: [...deckRemoval.cards, newGame().cards[0]] };
+const removedThisVisit = removeDeckCard(visiting, lateCard.id);
+assert.equal(removedThisVisit.cardRemovedThisVisit, true);
+assert.strictEqual(removeDeckCard(removedThisVisit, oversizedCard.id), removedThisVisit);
+assert.equal(migrateGame(JSON.parse(JSON.stringify(removedThisVisit))).cardRemovedThisVisit, true);
+const nextVisit = removeDeckCard({ ...removedThisVisit, cardRemovedThisVisit: false }, oversizedCard.id);
+assert.equal(nextVisit.gold, 790);
+assert.equal(nextVisit.cardRemovalCount, 2);
+
+const additions = {
+  soulreap: [2, 'legendary'], moonpiercer: [2, 'rare'], thorn_lash: [2, 'rare'], ember_jab: [2, 'uncommon'],
+  mist_step: [1, 'epic'], stone_oath: [2, 'uncommon'], thorn_ward: [1, 'rare'], moonwell_sip: [2, 'epic'], stone_skin: [3, 'epic'],
+};
+for (const [role, [cost, rarity]] of Object.entries(additions)) {
+  const card = shopCards.find(item => item.role === role);
+  assert.equal(cardCost(card), cost, role);
+  assert.equal(cardRarity(card), rarity, role);
+}
+const expeditionCard = role => ({ ...shopCards.find(card => card.role === role), id: role, level: 1 });
+const expeditionFight = (card, overrides = {}) => ({
+  ...newGame(), cards: [card], hand: [card], draw: [], discard: [], energy: 9, enemyHealth: 60, enemyMaxHealth: 60,
+  enemyMove: { id: 'test-strike', name: 'Strike', damage: 8, hits: 1 }, ...overrides,
+});
+const soulreap = expeditionCard('soulreap');
+const soulTargets = [4, 8, 40].map((enemyHealth, index) => ({ ...foes[index], enemyHealth, enemyBlock: 0 }));
+const soulCast = expeditionFight(soulreap, { health: 40, battleEnemies: soulTargets, targetEnemy: 0 });
+const soulResult = resolveBattleCard(soulCast, soulreap);
+assert.deepEqual(soulResult.battleEnemies.map(enemy => enemy.enemyHealth), [0, 0, 28]);
+assert.equal(soulResult.health, 64);
+assert.equal(soulResult.cards[0].soulreapBonus, 2);
+assert.equal(soulResult.discard[0].soulreapBonus, 2);
+assert.equal(attackDamagePerHit(newGame(), migrateGame(JSON.parse(JSON.stringify(soulResult))).cards[0]), 14);
+const moonpiercer = expeditionCard('moonpiercer');
+const throughShield = resolveBattleCard(expeditionFight(moonpiercer, { enemyBlock: 10 }), moonpiercer);
+assert.equal(throughShield.enemyHealth, 47);
+assert.equal(throughShield.enemyBlock, 10);
+const thornLash = expeditionCard('thorn_lash');
+const lashEnemies = [0, 5, 20].map((enemyBlock, index) => ({ ...foes[index], enemyHealth: 60, enemyBlock }));
+const lashed = resolveBattleCard(expeditionFight(thornLash, { battleEnemies: lashEnemies, targetEnemy: 0 }), thornLash);
+assert.deepEqual(lashed.battleEnemies.map(enemy => enemy.enemyHealth), [49, 54, 60]);
+assert.deepEqual(lashed.battleEnemies.map(enemy => enemy.bleed || []), [[{ value: 3, turns: 2 }], [{ value: 2, turns: 2 }], []]);
+const bleedingEnemy = lashed.battleEnemies[0];
+const bleedTurn = resolveEnemyTurn({ ...expeditionFight(thornLash), ...bleedingEnemy, phase: 'enemy' });
+assert.equal(bleedTurn.enemyHealth, 46);
+assert.deepEqual(bleedTurn.bleed, [{ value: 3, turns: 1 }]);
+const emberJab = expeditionCard('ember_jab');
+const emberJabResult = resolveBattleCard(expeditionFight(emberJab), emberJab);
+assert.equal(emberJabResult.enemyHealth, 52);
+assert.deepEqual(emberJabResult.burn, [{ value: 2, turns: 2 }]);
+const mistStep = expeditionCard('mist_step');
+const extraMist = { ...mistStep, id: 'second-mist' };
+const mistCast = resolveBattleCard(expeditionFight(mistStep, { hand: [mistStep, extraMist], draw: [extraMist], energy: 4, shadowTurns: 3, block: 9, enemyMove: { damage: 8, hits: 2 } }), mistStep);
+assert.deepEqual(mistCast.hand, []);
+assert.deepEqual(mistCast.draw, []);
+assert.deepEqual(mistCast.shadowAttacks, []);
+assert.equal(mistCast.energy, 3);
+const mistHit = resolveEnemyTurn(startShadowAttack(mistCast));
+assert.equal(mistHit.health, 100);
+assert.equal(mistHit.block, 9);
+assert.equal(mistHit.playerImpact.dodged, true);
+assert.equal(mistHit.mistStep, false);
+assert.equal(resolveEnemyTurn(mistHit).playerImpact.absorbed, 8);
+assert.equal(migrateGame({ ...mistCast, hand: [extraMist] }).hand.length, 0);
+const oath = expeditionCard('stone_oath');
+assert.equal(resolveBattleCard(expeditionFight(oath), oath).block, 25);
+const ward = expeditionCard('thorn_ward');
+const wardCast = resolveBattleCard(expeditionFight(ward, { enemyMove: { damage: 4, hits: 2 } }), ward);
+assert.equal(wardCast.block, 12);
+const wardHit = resolveEnemyTurn(startShadowAttack(wardCast));
+assert.deepEqual(wardHit.poison, [{ source: 'thorn_ward', value: 3, turns: 2 }]);
+const wardHitAgain = resolveEnemyTurn(wardHit);
+assert.deepEqual(wardHitAgain.poison, wardHit.poison);
+assert.equal(startPlayerTurn(advanceEnemyQueue(wardHitAgain)).thornWardTurns, 1);
+const sip = expeditionCard('moonwell_sip');
+const sipped = resolveBattleCard(expeditionFight(sip, { health: 10, maxHealth: 140 }), sip);
+assert.equal(sipped.health, 59);
+assert.deepEqual(sipped.usedBattleCards, ['moonwell_sip']);
+const sipAgain = { ...sipped, hand: [sip] };
+assert.strictEqual(resolveBattleCard(sipAgain, sip), sipAgain);
+const skin = expeditionCard('stone_skin');
+const skinCast = resolveBattleCard(expeditionFight(skin, { block: 6 }), skin);
+assert.equal(skinCast.block, 36);
+const skinHit = resolveEnemyTurn(startShadowAttack(skinCast));
+assert.equal(skinHit.block, 28);
+const skinSecondTurn = startPlayerTurn(advanceEnemyQueue(skinHit));
+assert.equal(skinSecondTurn.stoneSkinTurns, 1);
+assert.equal(skinSecondTurn.block, 28);
+const skinExpires = startPlayerTurn(advanceEnemyQueue(resolveEnemyTurn(startShadowAttack(skinSecondTurn))));
+assert.equal(skinExpires.stoneSkinBlock, 0);
+assert.equal(skinExpires.block, 0);
+const skinBreaks = resolveEnemyTurn(startShadowAttack({ ...skinCast, enemyMove: { damage: 45, hits: 1 } }));
+assert.equal(skinBreaks.health, 91);
+assert.equal(skinBreaks.stoneSkinTurns, 0);
+assert.equal(skinBreaks.stoneSkinBlock, 0);
 
 assert.equal(needsPackSaleConfirmation([{ role: 'punch' }, { role: 'slash' }, { role: 'spark' }, { role: 'black_fist' }]), false);
 assert.equal(needsPackSaleConfirmation([{ role: 'punch' }, { role: 'shadow_duo' }]), true);
@@ -1207,3 +1685,27 @@ assert.strictEqual(resolveEggPackItem(keptEgg, 'a', 'sell'), keptEgg);
 const eggPackSold = resolveEggPackItem(keptEgg, 'b', 'sell');
 assert.deepEqual(eggPackSold.eggs.map(egg => egg.id), ['a', 'old']); assert.equal(eggPackSold.gold, 60); assert.deepEqual(eggPackSold.pendingEggPack, []);
 assert.strictEqual(resolveEggPackItem(eggPackSold, 'b', 'sell'), eggPackSold);
+
+
+// Overlapping notice ranges share one conversation partner and use individual cooldowns.
+{
+  const introduced = { Merchant: true, Upgrade: true };
+  const residents = [
+    { name: 'Merchant', x: 27, center: 21, moving: false, pause: 10 },
+    { name: 'Upgrade', x: 32, center: 33, moving: false, pause: 10 },
+  ];
+  const tick = (state, x, now) => {
+    const random = Math.random;
+    Math.random = () => .5;
+    try { return advanceCampResidents(state, x, 'right', introduced, { skipped: true }, now); }
+    finally { Math.random = random; }
+  };
+  const awaiting = tick(residents, 25, 1000);
+  const engaged = tick(awaiting, 25, 3000);
+  assert.deepEqual(engaged.filter(npc => npc.stareEngaged).map(npc => npc.name), ['Merchant']);
+  const left = tick(engaged, 28, 3100);
+  assert.equal(left[0].stareCooldownUntil, 303100);
+  assert.equal(left[1].stareSince, 3100);
+  assert.equal(tick(left, 25, 3200)[0].stareSince, null);
+  assert.equal(tick(tick(left, 10, 3200), 25, 303100)[0].stareSince, 303100);
+}

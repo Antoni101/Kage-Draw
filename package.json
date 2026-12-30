@@ -10,11 +10,12 @@
     "test": "node tests/game-core.test.mjs && node tests/frontiers-render.test.mjs && node tests/pet-keeper.test.mjs && node tests/autosave.test.mjs"
   },
   "dependencies": {
+    "html2canvas": "^1.4.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "vite": "^6.0.0",
-    "esbuild": "^0.25.12"
+    "esbuild": "^0.25.12",
+    "vite": "^6.0.0"
   }
 }
