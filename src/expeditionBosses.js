@@ -1,4 +1,5 @@
 // Camp-scale sprites use one outline, two material shades and one accent.
+export const MOON_PACK_SIZE = 3;
 export const expeditionBosses = {
   field: { type: 'goblin_king', name: 'Goblin King', color: '#aee475', minion: 'goblin', baseFigure: 'goblin', worldScale: 1.24,
     abilities: [
@@ -25,7 +26,7 @@ export const expeditionBosses = {
   forest: { type: 'moon_wolf', name: 'Moon Wolf', color: '#d2b7ff', minion: 'wolf_pup', baseFigure: 'werewolf', worldScale: 1.48,
     abilities: [
       ['Lunar Claw and Moon Fang', 'Plays two attacks in succession each turn.'],
-      ['Moon Pack', 'The first time the wolf falls below half health, it summons six weak pups that can attack and be targeted.'],
+      ['Moon Pack', `The first time the wolf falls below half health, it summons ${MOON_PACK_SIZE} weak pups that can attack and be targeted.`],
     ],
   },
 };

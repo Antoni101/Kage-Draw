@@ -7,7 +7,7 @@ import { writeGameSave } from './savePreview';
 import { changelogDays, gameVersion } from './changelog';
 import { expeditionCardArt } from './expeditionCardArt';
 import { armorSpriteColors, armorSprites, combatCardSprites, goldCoinSprite } from './combatPixelArt';
-import { bossByType, expeditionBosses, expeditionBossMove, bossEquipment, moonPupSprite } from './expeditionBosses';
+import { bossByType, expeditionBosses, expeditionBossMove, bossEquipment, moonPupSprite, MOON_PACK_SIZE } from './expeditionBosses';
 import { axelHair, residentHairArt, residentPortraitArt, smithHammer, tillyApron } from './residentPortraitArt';
 import { cardHoverChoices, footstepChoices, footstepCue, goldSoundChoices, goldSoundCue, playEffect, startCampAmbience } from './soundEffects';
 import { goblinCavesAttackArt, goblinCavesAttackEffects } from './goblinCavesAttackArt';
@@ -21,6 +21,10 @@ const ROUTE_AREAS = ['field', 'desert', 'peaks', 'forest'];
 const AREA_ROOMS = 3;
 const TOWER_FLOORS = 5;
 const EDGE_SWEEP_MS = 2000;
+const EDGE_WALK_MS = 420;
+const EDGE_REVEAL_MS = 560;
+const DOOR_BLEND_MS = 220;
+const DOOR_REVEAL_MS = 230;
 const AREA_TRAVEL_COVER_MS = 850;
 const AREA_TRAVEL_REVEAL_MS = 700;
 const TUTORIAL_STARTED_KEY = 'grimdraw-tutorial-started';
@@ -169,8 +173,8 @@ const fontRanges = {
   fontSize: { label: 'Font size', min: 80, max: 130, step: 5, default: 110 },
 };
 const GameTypography = createContext('');
-const DOOR_EXIT_MS = 1100;
-const DOOR_ARRIVAL_MS = 1050;
+const DOOR_EXIT_MS = 700;
+const DOOR_ARRIVAL_MS = 690;
 function battlePreferences() {
   const defaults = { shake: true, fast: false, music: 16, sound: 55, cardHover: 'cardHoverFlick', footstep: 'area', goldSound: 'Pouch', particles: true, showMusicTitle: false, font: 'Tiny5', dialogueFont: 'VT323', gait: 'classic',
     fontSize: fontRanges.fontSize.default, fontWeight: fontRanges.fontWeight.default, fontDefaultsVersion: 1 };
@@ -2683,7 +2687,7 @@ function triggerMoonPack(game) {
   const wolf = game.battleEnemies.find(enemy => enemy.enemyAppearance?.type === 'moon_wolf' && enemy.enemyHealth > 0 && enemy.enemyHealth < enemy.enemyMaxHealth / 2);
   if (!wolf) return game;
   return { ...game, moonPackCalled: true, bossEffect: 'pack', bossEffectTick: (game.bossEffectTick || 0) + 1,
-    battleEnemies: [...game.battleEnemies, ...bossMinions(game, 'wolf_pup', 6)] };
+    battleEnemies: [...game.battleEnemies, ...bossMinions(game, 'wolf_pup', MOON_PACK_SIZE)] };
 }
 function applyBossEnemyAbility(game, index, ability) {
   if (ability !== 'summon' && ability !== 'sacrifice') return game;
@@ -2799,8 +2803,24 @@ function migrateRockyTutorial(game) {
     introducedNpcs: { Merchant: true },
   };
 }
+function migrateMoonPack(game) {
+  const enemies = game.battleEnemies;
+  if (!enemies) return game;
+  const pups = enemies.flatMap((enemy, index) => enemy.enemyAppearance?.type === 'wolf_pup' ? [index] : []);
+  if (pups.length <= MOON_PACK_SIZE) return game;
+  const living = pups.filter(index => enemies[index].enemyHealth > 0);
+  const kept = new Set([game.enemyTurnIndex, game.targetEnemy, ...living, ...pups]
+    .filter((index, position, indexes) => pups.includes(index) && indexes.indexOf(index) === position)
+    .slice(0, MOON_PACK_SIZE));
+  const retained = enemies.flatMap((enemy, index) => pups.includes(index) && !kept.has(index) ? [] : [index]);
+  const battleEnemies = retained.map(index => enemies[index]);
+  const enemyTurnIndex = Math.max(0, retained.indexOf(game.enemyTurnIndex));
+  const targetEnemy = Math.max(0, retained.indexOf(game.targetEnemy));
+  return { ...game, battleEnemies, enemyTurnIndex, targetEnemy };
+}
+
 function migrateGame(game) {
-  game = migrateRockyTutorial(game);
+  game = migrateMoonPack(migrateRockyTutorial(game));
   const migrate = cards => cards.filter(card => card.kind !== 'special' && !retiredCards.has(card.role)).map(card => {
     const migrated = { ...card, role: ({ atk: 'slash', pierce: 'slash', burn: 'fireball', leech: 'soul' })[card.role] || card.role, value: card.role === 'pierce' || (card.role === 'slash' && card.value < 9) ? 9 : card.value };
     if (migrated.rarity && hasUpdatedRarity(migrated)) migrated.rarity = cardRarity(migrated);
@@ -3339,13 +3359,26 @@ const deathParticlePaths = [
   [-39, -18], [-25, -50], [-17, -30], [-11, -72], [0, -45],
   [10, -65], [18, -24], [26, -58], [36, -36], [43, -12],
 ];
-function EnemyDefeatEffects({ loot }) {
+function BossDeathImpact({ color }) {
+  return <span className="boss-death-impact" style={{ '--boss-impact-color': color }} aria-hidden="true">
+    <svg className="boss-impact-frame" viewBox="0 0 48 48" shapeRendering="crispEdges">
+      <path fill="currentColor" d="M22 1h4v15h-4zM22 32h4v15h-4zM1 22h15v4H1zm31 0h15v4H32zM7 7h5v5H7zm5 5h5v5h-5zm19 19h5v5h-5zm5 5h5v5h-5zm0-29h5v5h-5zm-5 5h5v5h-5zM7 36h5v5H7zm5-5h5v5h-5z" />
+      <path fill="#fff8ea" d="M21 17h6v4h4v6h-4v4h-6v-4h-4v-6h4z" />
+    </svg>
+    <span className="boss-death-dust">
+      {deathParticlePaths.concat(deathParticlePaths.map(([x, y]) => [x / 2, -y * .62])).map(([x, y], index) => <i key={index} style={{
+        '--piece-x': `${x * 2.6}px`, '--piece-y': `${y * 1.6}px`, '--piece-delay': `${(index % 5) * 24}ms`,
+      }} />)}
+    </span>
+  </span>;
+}
+function EnemyDefeatEffects({ loot, bossColor }) {
   return <>
-    <span className={`enemy-death-particles death-${loot.style}`} aria-hidden="true">
+    {bossColor ? <BossDeathImpact color={bossColor} /> : <span className={`enemy-death-particles death-${loot.style}`} aria-hidden="true">
       {deathParticlePaths.map(([x, y], index) => <i key={x} style={{
         '--piece-x': `${x}px`, '--piece-y': `${y}px`, '--piece-delay': `${index * 22}ms`,
       }} />)}
-    </span>
+    </span>}
     <span className="enemy-defeat-loot" role="status">
       {!!loot.gold && <span className="defeat-gold"><span className="gold-coin" aria-hidden="true" />+{loot.gold} gold</span>}
       {!!loot.gained && <span className="defeat-xp">+{loot.gained} XP</span>}
@@ -3372,6 +3405,8 @@ function BattleEnemies({ game, setGame, locked, playingCard = null, guideTarget 
     const enemyKey = appearance.id ?? index;
     const defeated = !alive || preview?.health === 0;
     const death = !alive && presentAtStart.current.has(enemyKey) ? enemy.defeatLoot : null;
+    const bossDeathColor = death && (appearance.boss || passGuardian || bossByType[appearance.type])
+      ? bossByType[appearance.type]?.color || '#dfbd86' : null;
     const underAttack = !!preview && !defeated;
     const showImpact = alive && !diedBeforeHit && playingCard && targetsEnemy(playingCard) && (selected || allEnemyRoles.has(playingCard.role));
     return <button key={appearance.id ?? index} data-enemy-index={index} className={`battle-enemy ${selected ? 'is-targeted' : ''} ${acting ? 'is-acting' : ''} ${!alive ? 'is-defeated' : ''} ${appearance.elite ? 'is-elite' : ''} ${appearance.boss || passGuardian ? 'is-route-boss' : ''}`} disabled={!alive || locked} aria-label={`${appearance.name || 'Enemy'}, level ${appearance.level || game.level}, ${enemy.enemyHealth} of ${enemy.enemyMaxHealth} health${selected ? ', selected target' : ''}`} aria-pressed={selected} aria-describedby={tooltipId} onClick={() => setGame(previous => selectTutorialTarget(previous, index))}>
@@ -3379,10 +3414,10 @@ function BattleEnemies({ game, setGame, locked, playingCard = null, guideTarget 
       {alive && <EnemyBattleLine type={appearance.type} />}
       <span className="target-marker">{defeated ? 'DEFEATED' : acting ? 'ACTING' : selected ? 'TARGET' : 'SELECT'}</span>
       <span className="battle-portrait enemy-portrait">
-        {death && <EnemyDefeatEffects loot={death} />}
+        {death && <EnemyDefeatEffects loot={death} bossColor={bossDeathColor} />}
         {casterImpact && <CaveMoveImpact key={`${impactId}-${game.enemyAttackLanded}`} id={impactId} />}
         {showImpact && <AttackHitEffects key={`${playingCard.id}-${hit}`} card={playingCard} hit={hit} shadow={shadow} fading={defeated && cardHits(playingCard) > 1} />}
-        <span className={`enemy-death-pose ${alive ? '' : death ? `enemy-dying death-${death.style}` : 'enemy-gone'}`}>
+        <span className={`enemy-death-pose ${alive ? '' : bossDeathColor ? 'boss-shattering' : death ? `enemy-dying death-${death.style}` : 'enemy-gone'}`}>
         <span className={`battle-enemy-motion ${acting && game.phase === 'enemy' && !enemy.stunTurns && !move?.guard && goblinCavesAttackEffects[caveMoveId(move)]?.target !== 'caster' ? 'enemy-attack-motion' : ''}`} aria-hidden="true">
           <span
             key={defeated ? 'defeated' : underAttack ? `${playingCard.id}-${hit}` : enemy.enemyHit || 0}
@@ -4186,6 +4221,43 @@ const areaImages = {
   base: '/maps/camp.jpg', field: '/maps/goblin_caves.jpg', cave: '/maps/rocks.png',
   desert: '/maps/desert.jpg', forest: '/maps/forest.png', peaks: '/maps/ice.avif', tower: '/maps/tower.png',
 };
+const menuSceneryAreas = ['base', 'cave', 'field', 'desert', 'peaks', 'forest', 'tower'];
+const MENU_SCENERY_HOLD_MS = 90_000;
+const MENU_SCENERY_FADE_MS = 3200;
+
+function MenuScenery() {
+  const { setTimeout, clearTimeout } = useContext(PlayTimers);
+  const [index, setIndex] = useState(0);
+  const [elapsed, setElapsed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const current = menuSceneryAreas[index];
+  const nextIndex = (index + 1) % menuSceneryAreas.length;
+  const next = menuSceneryAreas[nextIndex];
+  const crossfading = elapsed && ready;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setElapsed(true), MENU_SCENERY_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [index, setTimeout, clearTimeout]);
+
+  useEffect(() => {
+    if (!crossfading) return;
+    const timer = setTimeout(() => {
+      setIndex(nextIndex);
+      setElapsed(false);
+      setReady(false);
+    }, MENU_SCENERY_FADE_MS);
+    return () => clearTimeout(timer);
+  }, [crossfading, nextIndex, setTimeout, clearTimeout]);
+
+  return <div className="menu-scenery" style={{ '--menu-scenery-fade': `${MENU_SCENERY_FADE_MS}ms` }} aria-hidden="true">
+    {[current, next].map((area, slot) => <img key={area} src={areaImages[area]} alt=""
+      className={`menu-scenery-image${slot === 0 || crossfading ? ' is-visible' : ''}`}
+      style={{ '--menu-drift-direction': (slot === 0 ? index : nextIndex) % 2 === 0 ? 1 : -1 }}
+      onLoad={slot === 1 ? () => setReady(true) : undefined} />)}
+  </div>;
+}
+
 const cameraOffset = position => Math.max(-20, Math.min(20, (50 - position) * 1.4));
 const isWorldArea = scene => scene === 'base' || ADVENTURE_AREAS.includes(scene);
 function preloadAreaImage(area) {
@@ -4198,13 +4270,22 @@ function preloadAreaImage(area) {
   });
 }
 function AreaTransition({ transition }) {
-  if (transition.direction) return <div
-    className={`area-transition edge-transition edge-${transition.direction} ${transition.phase === 'reveal' ? 'edge-reveal' : ''}`}
-    style={{ '--edge-duration': `${EDGE_SWEEP_MS}ms`,
-      '--edge-source': `url("${areaImages[transition.from]}")`, '--edge-destination': `url("${areaImages[transition.area]}")` }}
-    aria-hidden="true" />;
-  return <div className={`area-transition area-transition-${transition.phase} ${transition.silent ? 'area-transition-silent' : ''} ${transition.scenery ? 'area-scenery-fade' : ''} ${transition.viaDoor ? 'area-door-fade' : ''}`}
-    style={{ animationDuration: `${transition.duration}ms`, '--travel-scenery': transition.scenery ? `url("${areaImages[transition.scenery]}")` : undefined }} role="status" aria-live="polite">{!transition.silent && <span>Loading {AREA_NAMES[transition.area] || 'area'}…</span>}</div>;
+  const { area, from, direction, phase, duration, silent, viaDoor } = transition;
+  const scenery = !!(from && areaImages[from] && areaImages[area]);
+  const classes = [
+    'area-transition', `area-transition-${phase}`, silent && 'area-transition-silent',
+    direction && `edge-transition edge-${direction}`, scenery && 'travel-scenery-fade', viaDoor && 'area-door-fade',
+  ].filter(Boolean).join(' ');
+  return <div className={classes}
+    style={{
+      animationDuration: duration ? `${duration}ms` : undefined,
+      '--travel-source': scenery ? `url("${areaImages[from]}")` : undefined,
+      '--travel-destination': scenery ? `url("${areaImages[area]}")` : undefined,
+      '--travel-pan-time': `${direction ? EDGE_SWEEP_MS : DOOR_BLEND_MS}ms`,
+    }}
+    aria-hidden={silent || undefined} role={silent ? undefined : 'status'}>
+    {!silent && <span>Loading {AREA_NAMES[area] || 'area'}…</span>}
+  </div>;
 }
 function SaveLoading({ phase }) {
   return <div className={`save-loading save-loading-${phase}`} role="status" aria-live="polite"><div className="save-loading-mark" aria-hidden="true">✦</div><strong>Loading game…</strong><span>Preparing your adventure</span></div>;
@@ -4728,13 +4809,13 @@ function App() {
       onExit();
     }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : DOOR_EXIT_MS);
   }
-  function arriveThroughDoor(x, playerX, nextArea) {
+  function arriveThroughDoor(x, playerX) {
     setDoorWalk(null);
     setPosition(playerX);
     setFacing(playerX < x ? 'left' : 'right');
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     clearTimeout(arrivalTimer.current);
-    const delay = scene === nextArea ? 0 : 280;
+    const delay = 55;
     setDoorArrival({ x, origin: scene, delay });
     arrivalTimer.current = setTimeout(() => setDoorArrival(null), DOOR_ARRIVAL_MS + delay);
   }
@@ -4751,41 +4832,44 @@ function App() {
       if (next === 'base' && scene !== 'base') setGame(previous => previous.cardRemovedThisVisit ? { ...previous, cardRemovedThisVisit: false } : previous);
       setScene(next);
     }
-    if (direction && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      transitionRef.current = true;
-      setEdgeTravel({ direction, phase: 'depart' });
-      const imageReady = preloadAreaImage(next);
-      setTimeout(async () => {
-        const view = { area: next, from: scene, direction, silent: true };
-        setAreaTransition({ ...view, phase: 'edge' });
-        await Promise.all([imageReady, new Promise(resolve => setTimeout(resolve, EDGE_SWEEP_MS))]);
-        if (pausedRef.current) await new Promise(resolve => setTimeout(resolve, 0));
-        finishSceneChange();
-        setEdgeTravel({ direction, phase: 'arrive' });
-        setAreaTransition({ ...view, phase: 'reveal' });
-        setTimeout(() => { setAreaTransition(null); setEdgeTravel(null); transitionRef.current = false; }, 430);
-      }, 420);
+    if (!started || !isWorldArea(next) || !(isWorldArea(scene) || scene === 'battle') || (scene === next && !viaDoor)) {
+      finishSceneChange();
       return;
     }
-    if (!started || !isWorldArea(next) || !(isWorldArea(scene) || scene === 'battle') || scene === next) { finishSceneChange(); return; }
     transitionRef.current = true;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const longTravel = isWorldArea(scene) && !reducedMotion;
-    const cover = longTravel ? AREA_TRAVEL_COVER_MS : 250;
-    const reveal = longTravel ? AREA_TRAVEL_REVEAL_MS : 300;
-    const sceneryFade = longTravel || viaDoor;
-    const view = { area: next, silent: silent || viaDoor || scene === 'battle', viaDoor };
-    setAreaTransition({ ...view, phase: 'cover', duration: cover, scenery: sceneryFade ? scene : null });
+    const from = isWorldArea(scene) ? scene : game.enemyAppearance?.area;
     const imageReady = preloadAreaImage(next);
-    setTimeout(async () => {
-      await imageReady;
-      if (pausedRef.current) await new Promise(resolve => setTimeout(resolve, 0));
+    const waitForTravel = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const reveal = (view, ms) => {
       finishSceneChange();
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        setAreaTransition({ ...view, phase: 'reveal', duration: reveal, scenery: sceneryFade ? next : null });
-        setTimeout(() => { transitionRef.current = false; setAreaTransition(null); }, reveal);
-      }));
-    }, cover);
+      setAreaTransition({ ...view, phase: 'reveal', duration: ms });
+      setTimeout(() => {
+        setAreaTransition(null);
+        setEdgeTravel(null);
+        transitionRef.current = false;
+      }, ms);
+    };
+    if (direction && !reducedMotion) {
+      setEdgeTravel({ direction, phase: 'depart' });
+      const view = { area: next, from, direction, silent: true };
+      Promise.all([imageReady, waitForTravel(EDGE_WALK_MS)]).then(async () => {
+        if (pausedRef.current) await waitForTravel(0);
+        setAreaTransition({ ...view, phase: 'pan' });
+        await waitForTravel(EDGE_SWEEP_MS);
+        setEdgeTravel({ direction, phase: 'arrive' });
+        reveal(view, EDGE_REVEAL_MS);
+      });
+      return;
+    }
+    const cover = viaDoor ? DOOR_BLEND_MS : isWorldArea(scene) && !reducedMotion ? AREA_TRAVEL_COVER_MS : 250;
+    const revealTime = viaDoor ? DOOR_REVEAL_MS : isWorldArea(scene) && !reducedMotion ? AREA_TRAVEL_REVEAL_MS : 300;
+    const view = { area: next, from, silent: silent || viaDoor || scene === 'battle', viaDoor };
+    setAreaTransition({ ...view, phase: 'cover', duration: cover });
+    Promise.all([imageReady, waitForTravel(cover)]).then(async () => {
+      if (pausedRef.current) await waitForTravel(0);
+      reveal(view, revealTime);
+    });
   }
   const [audioChoice, setAudioChoice] = useState(savedAudioChoice);
   const [presentation, setPresentation] = useState(battlePreferences);
@@ -5148,7 +5232,7 @@ function App() {
       setNotices(previous => [...previous, `${rescue.name} rescued · +${rescue.gold} gold`]);
       setEnemies(next ? next.roster : []);
       setChests([]);
-      arriveThroughDoor(last ? 7 : 91, last ? 12 : 86, destination);
+      arriveThroughDoor(last ? 7 : 91, last ? 12 : 86);
       safeUntil.current = Date.now() + 1500;
     }, true, null, true));
   }
@@ -5267,7 +5351,7 @@ function App() {
       setGame(previous => ({ ...previous, route, worldAreas: { ...previous.worldAreas, [area]: areaData }, chestAreas: { ...previous.chestAreas, [area]: chestArea } }));
       setEnemies(visibleAreaEnemies(areaData)); setChests(chestArea.chests);
       claimedChests.current = new Set(chestArea.chests.filter(chest => chest.opened).map(chest => chest.id));
-      if (throughDoor) arriveThroughDoor(3, 6, area);
+      if (throughDoor) arriveThroughDoor(3, 10);
       else setPosition(cave ? 86 : 6);
       safeUntil.current = Date.now() + 1500;
     }, true, throughDoor ? null : cave ? 'left' : 'right', throughDoor);
@@ -5343,7 +5427,7 @@ function App() {
       changeScene('base', () => {
         setGame(previous => ({ ...previous, route: next }));
         setEnemies([]); setChests([]);
-        arriveThroughDoor(7, 12, 'base');
+        arriveThroughDoor(7, 12);
       }, true, null, true);
     });
   }
@@ -6032,7 +6116,7 @@ function App() {
 
   const typography = `${presentation.font}:${presentation.fontSize}:${presentation.fontWeight}`;
   return <GameTypography.Provider value={typography}><DialogueAudio.Provider value={playSound}><PlayTimers.Provider value={playTimers}><main inert={phonePaused} ref={battleFrame} onClickCapture={playClickSound} onPointerOver={playHoverSound} onFocus={playHoverSound}
-    data-gait={presentation.gait} className={`theme-${theme} ${phone ? (phoneGameView && !portrait ? 'phone-landscape' : 'phone-menu') : ''} ${phonePaused ? 'phone-paused' : ''} ${!started ? 'main-menu-open' : ''} ${!presentation.particles ? 'particles-off' : ''}`}
+    data-gait={presentation.gait} data-screen-shake={presentation.shake} className={`theme-${theme} ${phone ? (phoneGameView && !portrait ? 'phone-landscape' : 'phone-menu') : ''} ${phonePaused ? 'phone-paused' : ''} ${!started ? 'main-menu-open' : ''} ${!presentation.particles ? 'particles-off' : ''}`}
     style={{ '--game-font': presentation.font, '--dialogue-font': presentation.dialogueFont, '--game-font-weight': presentation.fontWeight, '--game-font-scale': presentation.fontSize / 100 * (phone ? 1.17 : 1), '--phone-frame-width': phone ? `${phoneWidth}px` : undefined,
       '--door-exit-time': `${DOOR_EXIT_MS}ms`, '--door-arrival-time': `${DOOR_ARRIVAL_MS}ms`, '--view-scale': viewScale, '--fight-pace': fightPace, '--player-skin': game.character?.skin || defaultCharacter.skin, '--player-shirt': game.character?.hasShirt ? game.character.shirt : (game.character?.skin || defaultCharacter.skin) }}>
     <audio ref={menuAudio} src="/audio/menu.mp3" loop preload="metadata" /><audio ref={homeAudio} src="/audio/home.mp3" loop preload="metadata" /><audio ref={fightAudio} data-fight-audio preload="none" /><audio ref={nextFightAudio} data-fight-audio preload="none" /><audio ref={desertAudio} src="/audio/desert.mp3" loop preload="metadata" />
@@ -6042,7 +6126,7 @@ function App() {
       <span>Now playing</span> {nowPlaying.name}
     </div>}
     {audioChoice === null && audioPrompt && <AudioStartPrompt onClose={() => setAudioPrompt(false)} onKeepOff={() => chooseAudio(false)} onEnable={() => chooseAudio(true)} />}
-    {started && scene === 'battle' && <div className={`battle-landscape zone-${game.enemyAppearance?.area || 'field'}`} aria-hidden="true"><div className="base-sky"><SceneryImage area={game.enemyAppearance?.area || 'field'} position={position} /><AreaAtmosphere area={game.enemyAppearance?.area || 'field'} /><div className="base-ground" /></div></div>}
+    {started && scene === 'battle' && <div className={`battle-landscape zone-${game.enemyAppearance?.area || 'field'} ${areaTransition ? 'travel-scene' : ''}`} aria-hidden="true"><div className="base-sky"><SceneryImage area={game.enemyAppearance?.area || 'field'} position={position} /><AreaAtmosphere area={game.enemyAppearance?.area || 'field'} /><div className="base-ground" /></div></div>}
     {started && scene === 'battle' && <><section className="Playerstats" aria-label="Player stats">
       {game.shadowTurns > 0 && <div className={`shadow-mimic ${game.phase === 'shadow-attack' ? 'shadow-mimic-attacking' : ''}`} key={game.shadowCue} aria-label="Shadow mimic"><div className="pixel-character player-character"><span className="pixel-head" /><span className="pixel-body" /><span className="character-arm arm-back" aria-hidden="true" /><span className="character-arm arm-front" aria-hidden="true" /><span className="pixel-legs" /></div><small>Shadow · {game.shadowTurns}</small></div>}<BattlePlayerPortrait game={game} playingCard={cardActionStarted ? playingCard : null} hit={attackHitIndex} />{battlePets.map(({ pet, index, slot }) => <div className="battle-pet-slot" data-pet-slot={slot} key={pet.instanceId || index} style={{ '--pet-slot': slot }}><BattlePet pet={pet} traveling={petAttacker?.slot === slot} cue={game.phase !== 'pet-attack' && (game.petCue?.slot ?? 0) === slot ? game.petCue : null} /></div>)}<HealthBar label={game.character?.name || 'bro'} health={game.health} hit={game.playerHit} damage={game.playerDamage} block={game.block} maxHealth={game.maxHealth} />
       {game.playerStatus?.turns > 0 && <PlayerStatusBadge status={game.playerStatus} />}
@@ -6062,7 +6146,7 @@ function App() {
     {started && autosaving && <div className="autosave-indicator" role="status" aria-label="Autosaving"><span aria-hidden="true">↻</span> Saving</div>}
     {started && <GoldHud gold={game.gold} change={coinChange} />}
     {started && tutorial && menu !== 'Merchant dialogue' && !campTalk && !showSkillsIntro && !transitioning && <GuideDialogue key={tutorial} message={tutorial} inBattle={scene === 'battle'} />}
-    {!runStarted && !opening && !tutorialChoice && <section className="start-screen" aria-label="Main menu"><p className="game-notes">Work in progress</p><div className="start-content"><p>A CARD BATTLE ADVENTURE</p><h1>KageDraw</h1><p className="start-credit">By Anthony Bekhet</p><MainMenuControls page={mainMenuPage} setPage={setMainMenuPage} hasSave={!!latestSavedGame()} startNewGame={() => whenLandscape(startNewGame)} continueGame={() => whenLandscape(continueGame)} openSlots={openSlots} openOptions={() => setShowSettings(true)} />{saveMessage && <p role="status">{saveMessage}</p>}</div></section>}
+    {!runStarted && !opening && !tutorialChoice && <section className="start-screen" aria-label="Main menu"><MenuScenery /><p className="game-notes">Work in progress</p><div className="start-content"><p>A CARD BATTLE ADVENTURE</p><h1>KageDraw</h1><p className="start-credit">By Anthony Bekhet</p><MainMenuControls page={mainMenuPage} setPage={setMainMenuPage} hasSave={!!latestSavedGame()} startNewGame={() => whenLandscape(startNewGame)} continueGame={() => whenLandscape(continueGame)} openSlots={openSlots} openOptions={() => setShowSettings(true)} />{saveMessage && <p role="status">{saveMessage}</p>}</div></section>}
     {tutorialChoice && <TutorialChoice choose={beginNewRun} />}
     {gameOver && <GameOverScreen victory={wonRun} report={game.victoryReport || game.deathReport || runSummary(game)} startNewGame={() => whenLandscape(startNewGame)} returnToMenu={() => { setStarted(false); setMainMenuPage('play'); }} />}
     {opening && <OpeningScene onName={name => setGame(previous => ({ ...previous, character: { ...defaultCharacter, ...previous.character, name } }))} onFinish={finishOpening} />}
@@ -6212,7 +6296,7 @@ function App() {
     {started && areaTransition && <AreaTransition transition={areaTransition} />}
     {saveLoading && <SaveLoading phase={saveLoading} />}
 
-    {started && ['base', ...ADVENTURE_AREAS, 'encounter'].includes(scene) && <section className={`base-scene ${scene === 'encounter' && presentation.shake ? 'encounter-freeze' : ''} zone-${scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} ${doorWalk || doorArrival || areaTransition?.viaDoor ? 'door-travel-scene' : ''}`} aria-label={scene === 'base' ? 'Home base' : AREA_NAMES[scene === 'encounter' ? game.enemyAppearance?.area : scene] || 'Goblin Caves'}><div key={`${scene}-${game.route?.room || 1}`} className="base-title"><strong>{scene === 'tower' ? `TOWER · FLOOR ${game.route?.room || 1} / ${TOWER_FLOORS}` : scene === 'base' ? 'HOME BASE' : (AREA_NAMES[scene === 'encounter' ? game.enemyAppearance?.area : scene] || '').toUpperCase()}</strong></div><div className="base-sky" style={{ '--camera-offset': `${cameraOffset(position)}%` }}><SceneryImage area={scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} position={position} /><AreaAtmosphere area={scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} />{scene === 'base' && <><InteractionPrompt visible={nearby === 'Explore'} className="explore-prompt" keyName={keyLabel(controls.e)} onClick={() => confirmCampExit()}>{tutorialAreasLocked ? 'Route (locked)' : 'Begin next room'}</InteractionPrompt><InteractionPrompt visible={nearby === 'Cave'} className="cave-prompt" keyName={keyLabel(controls.e)} onClick={() => confirmCampExit('cave')}>{areaAccessMessage(game, 'cave') ? 'Rocky Pass (locked)' : 'Rocky Pass'}</InteractionPrompt></>}{scene === 'base' && <><div className="camp-tent" aria-label="Tent"><span /></div>{questReady(game) && <span className="quest-ready-marker" role="img" aria-label="Quest reward ready to claim">!</span>}<InteractionPrompt visible={nearTent(position)} className="tent-quest-prompt" keyName={keyLabel(controls.e)} onClick={() => setMenu('Quests')}>Quests</InteractionPrompt><InteractionPrompt visible={nearTent(position)} className="tent-save-prompt" keyName="F" onClick={saveAtTent}>Save game</InteractionPrompt>{tutorialStep?.id === 'save' && !slotMode && !menu && <span className="tutorial-tent-arrow" aria-hidden="true">▼</span>}<div className="campfire" aria-label="Campfire"><span className="campfire-smoke" aria-hidden="true"><i /><i /><i /><i /></span><span className="flame" /><span className="fire-logs" /><InteractionPrompt visible={nearby === 'Campfire' && !transitioning} className="campfire-prompt" keyName={keyLabel(controls.e)} onClick={healAtCampfire}>Heal to full</InteractionPrompt></div></>}{!doorWalk && !doorArrival && <span className={`player-ground-shadow ${jumping ? 'shadow-jumping' : ''}`} style={{ left: `${position}%`, opacity: 1 - .55 * jumpHeight / 90, transform: `scale(${1 - .3 * jumpHeight / 90})` }} aria-hidden="true" />}<div className={`pixel-character player-character ${edgeTravel ? 'edge-player-' + edgeTravel.phase + ' edge-player-' + edgeTravel.direction : ''} ${doorWalk !== null ? 'player-door-exit' : doorArrival ? 'player-door-arrival' : ''} ${newGameFade === 'wake' ? 'player-waking' : ''} ${jumping ? 'jumping' : ''} ${crouching ? 'crouching' : ''} ${walking || doorWalk || doorArrival || edgeTravel ? 'walking' : ''} ${walking && movementKeys.current.shift ? 'gait-running' : ''} facing-${facing}`} style={{ left: `${position}%`, '--jump-height': `${jumpHeight}px`,
+    {started && ['base', ...ADVENTURE_AREAS, 'encounter'].includes(scene) && <section className={`base-scene ${scene === 'encounter' && presentation.shake ? 'encounter-freeze' : ''} zone-${scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} ${doorWalk || doorArrival || edgeTravel || areaTransition ? 'travel-scene' : ''}`} aria-label={scene === 'base' ? 'Home base' : AREA_NAMES[scene === 'encounter' ? game.enemyAppearance?.area : scene] || 'Goblin Caves'}><div key={`${scene}-${game.route?.room || 1}`} className="base-title"><strong>{scene === 'tower' ? `TOWER · FLOOR ${game.route?.room || 1} / ${TOWER_FLOORS}` : scene === 'base' ? 'HOME BASE' : (AREA_NAMES[scene === 'encounter' ? game.enemyAppearance?.area : scene] || '').toUpperCase()}</strong></div><div className="base-sky" style={{ '--camera-offset': `${cameraOffset(position)}%` }}><SceneryImage area={scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} position={position} /><AreaAtmosphere area={scene === 'encounter' ? game.enemyAppearance?.area || 'field' : scene} />{scene === 'base' && <><InteractionPrompt visible={nearby === 'Explore'} className="explore-prompt" keyName={keyLabel(controls.e)} onClick={() => confirmCampExit()}>{tutorialAreasLocked ? 'Route (locked)' : 'Begin next room'}</InteractionPrompt><InteractionPrompt visible={nearby === 'Cave'} className="cave-prompt" keyName={keyLabel(controls.e)} onClick={() => confirmCampExit('cave')}>{areaAccessMessage(game, 'cave') ? 'Rocky Pass (locked)' : 'Rocky Pass'}</InteractionPrompt></>}{scene === 'base' && <><div className="camp-tent" aria-label="Tent"><span /></div>{questReady(game) && <span className="quest-ready-marker" role="img" aria-label="Quest reward ready to claim">!</span>}<InteractionPrompt visible={nearTent(position)} className="tent-quest-prompt" keyName={keyLabel(controls.e)} onClick={() => setMenu('Quests')}>Quests</InteractionPrompt><InteractionPrompt visible={nearTent(position)} className="tent-save-prompt" keyName="F" onClick={saveAtTent}>Save game</InteractionPrompt>{tutorialStep?.id === 'save' && !slotMode && !menu && <span className="tutorial-tent-arrow" aria-hidden="true">▼</span>}<div className="campfire" aria-label="Campfire"><span className="campfire-smoke" aria-hidden="true"><i /><i /><i /><i /></span><span className="flame" /><span className="fire-logs" /><InteractionPrompt visible={nearby === 'Campfire' && !transitioning} className="campfire-prompt" keyName={keyLabel(controls.e)} onClick={healAtCampfire}>Heal to full</InteractionPrompt></div></>}{!doorWalk && !doorArrival && <span className={`player-ground-shadow ${jumping ? 'shadow-jumping' : ''}`} style={{ left: `${position}%`, opacity: 1 - .55 * jumpHeight / 90, transform: `scale(${1 - .3 * jumpHeight / 90})` }} aria-hidden="true" />}<div className={`pixel-character player-character ${edgeTravel ? 'edge-player-' + edgeTravel.phase + ' edge-player-' + edgeTravel.direction : ''} ${doorWalk !== null ? 'player-door-exit' : doorArrival ? 'player-door-arrival' : ''} ${newGameFade === 'wake' ? 'player-waking' : ''} ${jumping ? 'jumping' : ''} ${crouching ? 'crouching' : ''} ${walking || doorWalk || doorArrival || edgeTravel ? 'walking' : ''} ${walking && movementKeys.current.shift ? 'gait-running' : ''} facing-${facing}`} style={{ left: `${position}%`, '--jump-height': `${jumpHeight}px`,
       '--door-player-x': `${position}%`, '--door-destination': `${doorWalk?.x ?? position}%`, '--door-origin': `${doorArrival?.x ?? position}%`, '--door-delay': `${doorArrival?.delay ?? 0}ms` }} aria-label="Player"><PlayerHeadAndBody game={game} /><span key={playerReaction?.id ?? 'idle'} className={`player-reaction reaction-${playerReaction?.pose || 'idle'}`} aria-hidden="true">
       <PlayerArms game={game} />
       {playerReaction?.pose === 'question' && <span className="player-question">?</span>}

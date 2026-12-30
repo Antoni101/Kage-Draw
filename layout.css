@@ -365,6 +365,46 @@ button { font-size: calc(9px * var(--game-font-scale, 1)); line-height: 1.45; }
 .area-transition span { font-size: calc(10px * var(--game-font-scale, 1)); letter-spacing: .16em; }
 @keyframes area-cover { from { opacity: 0; } to { opacity: 1; } }
 .start-screen { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 35%, #4a4148 0%, #24242d 50%, #111219 100%); color: #f7e4c5; }
+.menu-scenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.menu-scenery::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #14121ec2 0%, #14121e82 48%, #11111bd9 100%);
+}
+.menu-scenery-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  filter: blur(10px);
+  animation: menu-scenery-drift 96s ease-in-out infinite alternate paused;
+  transition: opacity var(--menu-scenery-fade) ease-in-out;
+}
+.menu-scenery-image.is-visible {
+  opacity: 1;
+  animation-play-state: running;
+}
+@keyframes menu-scenery-drift {
+  from { transform: translate(calc(-4% * var(--menu-drift-direction)), -2%) scale(1.18); }
+  to { transform: translate(calc(4% * var(--menu-drift-direction)), 2%) scale(1.29); }
+}
+.start-screen .start-content { position: relative; }
+.start-screen .game-notes { z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .menu-scenery-image {
+    animation: none;
+    transform: scale(1.18);
+    transition-duration: .35s;
+  }
+}
 .start-screen :is(.start-content h1, .start-buttons button, .start-buttons .start-link) {
   --game-font: 'Grim Pixel';
   --game-font-scale: 1;
@@ -681,7 +721,7 @@ button { font-size: calc(9px * var(--game-font-scale, 1)); line-height: 1.45; }
 .player-portrait .portrait-head { left: 23px; width: 54px; }
 .player-portrait .portrait-body { left: 27px; width: 46px; }
 .player-character .pixel-head, .player-character .pixel-body,
-.npc-character .pixel-head, .npc-character .pixel-body { animation: none !important; }
+.npc-character:not(.boss-shattering *) :is(.pixel-head, .pixel-body) { animation: none !important; }
 .npc-character { transition: left .3s linear; }
 .npc-character .pixel-legs::before, .npc-character .pixel-legs::after { animation: none; }
 .player-character.walking:not(.jumping):not(.crouching) .pixel-legs::before,
@@ -2580,6 +2620,80 @@ button.tower-exit-door:focus-visible { outline: 2px solid #ffdc8a; outline-offse
   28% { translate: -9px -8px; rotate: -28deg; }
   92%, 100% { translate: 17px -20px; rotate: 280deg; scale: 0; opacity: 0; }
 }
+/* Only the defeated boss breaks apart. Its existing sprite supplies the pieces. */
+.boss-shattering { --boss-shatter-time: calc(1.7s * var(--fight-pace, 1)); }
+.boss-shattering .pixel-character::before { opacity: 0; }
+.boss-shattering .enemy-figure :is(.pixel-head, .pixel-body, .character-arm),
+.boss-shattering .enemy-figure .pixel-legs::before,
+.boss-shattering .enemy-figure .pixel-legs::after {
+  animation: boss-piece-shatter var(--boss-shatter-time) ease-out both;
+}
+.boss-shattering .pixel-head { --fragment-x: -19px; --fragment-y: -54px; --fragment-turn: -46deg; }
+.boss-shattering .pixel-body { --fragment-x: 11px; --fragment-y: 25px; --fragment-turn: 34deg; }
+.boss-shattering .arm-back { --fragment-x: -57px; --fragment-y: -14px; --fragment-turn: -78deg; }
+.boss-shattering .arm-front { --fragment-x: 59px; --fragment-y: -31px; --fragment-turn: 75deg; }
+.boss-shattering .pixel-legs::before { --fragment-x: -38px; --fragment-y: 35px; --fragment-turn: -49deg; }
+.boss-shattering .pixel-legs::after { --fragment-x: 38px; --fragment-y: 36px; --fragment-turn: 49deg; }
+@keyframes boss-piece-shatter {
+  0% { opacity: 1; filter: brightness(1); }
+  15% { opacity: 1; translate: -1px 0; filter: brightness(1.55); }
+  21% { opacity: 1; translate: 1px 0; filter: brightness(2.65) saturate(.15); }
+  32% { opacity: 1; translate: calc(var(--fragment-x) * .28) calc(var(--fragment-y) * .28); rotate: calc(var(--fragment-turn) * .22); }
+  100% { opacity: 0; translate: var(--fragment-x) var(--fragment-y); rotate: var(--fragment-turn); scale: .66; visibility: hidden; }
+}
+.boss-death-impact {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  z-index: 5;
+  color: var(--boss-impact-color);
+  pointer-events: none;
+}
+.boss-impact-frame {
+  position: absolute;
+  inset: -70px;
+  width: 140px;
+  height: 140px;
+  animation: boss-impact-frame calc(.46s * var(--fight-pace, 1)) calc(.29s * var(--fight-pace, 1)) steps(5, end) both;
+}
+@keyframes boss-impact-frame {
+  0% { opacity: 0; scale: .35; }
+  23% { opacity: .95; scale: .8; }
+  48% { opacity: .63; scale: 1.18; }
+  100% { opacity: 0; scale: 1.55; }
+}
+.boss-death-dust i {
+  position: absolute;
+  width: 5px;
+  height: 4px;
+  background: currentColor;
+  animation: boss-dust-flight calc(1.28s * var(--fight-pace, 1)) calc(.32s * var(--fight-pace, 1) + var(--piece-delay)) ease-out both;
+}
+.boss-death-dust i:nth-child(3n) { width: 3px; height: 3px; background: #fff1cd; }
+@keyframes boss-dust-flight {
+  0% { opacity: 0; transform: scale(.4); }
+  13% { opacity: .9; }
+  100% { opacity: 0; transform: translate(var(--piece-x), var(--piece-y)) rotate(115deg) scale(.25); }
+}
+main[data-screen-shake="true"]:has(.boss-death-impact) {
+  animation: boss-defeat-shake calc(.68s * var(--fight-pace, 1)) calc(.29s * var(--fight-pace, 1)) ease-out both;
+}
+@keyframes boss-defeat-shake {
+  0%, 100% { translate: 0 0; }
+  12% { translate: -7px 3px; }
+  26% { translate: 5px -3px; }
+  41% { translate: -4px 1px; }
+  56% { translate: 3px -1px; }
+  73% { translate: -1px 0; }
+}
+.particles-off .boss-death-dust { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  main[data-screen-shake="true"]:has(.boss-death-impact) { animation: none; }
+  .boss-shattering, .boss-death-impact { visibility: hidden; }
+}
+
 .enemy-death-particles { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
 .enemy-death-particles i, .chest-open-sparks i { position: absolute; left: 50%; width: 3px; height: 3px; }
 .enemy-death-particles i {
@@ -3251,44 +3365,53 @@ main, main * { font-weight: var(--game-font-weight, 400) !important; }
 .story-rift { width: 56px; height: 86px; border: 6px solid #9a83c5; border-radius: 15px 15px 2px 2px; box-shadow: 0 0 20px #ad7fe198, inset 0 0 15px #ad7fe1; }
 .story-key { width: 68px; height: 37px; background: #ffe293; clip-path: polygon(evenodd, 0 0,32% 0,32% 37%,100% 37%,100% 87%,86% 87%,86% 58%,72% 58%,72% 72%,58% 72%,58% 58%,32% 58%,32% 100%,0 100%,0 0,8% 22%,8% 76%,24% 76%,24% 22%,8% 22%); animation: rocky-arrow .7s steps(4) infinite alternate; }
 @keyframes story-reveal { from { opacity: .3; translate: 0 10px; } }
-.edge-transition { background: #181823; animation: none; overflow: hidden; }
-.edge-transition::before, .edge-transition::after {
-  content: ''; position: absolute; inset: -19%;
-  background-position: center; background-size: cover;
-  will-change: transform, opacity, filter;
+.travel-scenery-fade { background: #17151d; overflow: hidden; }
+.travel-scenery-fade::before, .travel-scenery-fade::after {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  background-position: center;
+  background-size: cover;
+  filter: blur(15px);
 }
-.edge-transition::before {
-  background-image: var(--edge-source);
-  animation: edge-source-pan var(--edge-duration) cubic-bezier(.35, 0, .2, 1) both;
+.travel-scenery-fade::before { background-image: var(--travel-source); }
+.travel-scenery-fade::after {
+  background-image: var(--travel-destination);
+  animation: travel-blend var(--travel-pan-time) ease-in-out both;
 }
-.edge-transition::after {
-  background-image: var(--edge-destination);
-  animation: edge-destination-pan var(--edge-duration) cubic-bezier(.35, 0, .2, 1) both;
-}
+.travel-scenery-fade > span { position: relative; }
+@keyframes travel-blend { from { opacity: 0; } to { opacity: 1; } }
+
+.edge-transition { animation: edge-cover .32s ease-out both; }
 .edge-transition.edge-left { --edge-sign: -1; }
 .edge-transition.edge-right { --edge-sign: 1; }
-.edge-transition.edge-reveal { animation: edge-uncover .43s ease-out both; }
+.edge-transition::before {
+  animation: edge-source-pan var(--travel-pan-time) cubic-bezier(.48, 0, .22, 1) both;
+}
+.edge-transition::after {
+  animation: edge-destination-pan var(--travel-pan-time) cubic-bezier(.48, 0, .22, 1) both;
+}
+.edge-transition.area-transition-reveal { animation-name: area-reveal; }
+@keyframes edge-cover { from { opacity: 0; } to { opacity: 1; } }
 @keyframes edge-source-pan {
-  0% { transform: scale(.82); filter: blur(5px); }
-  42% { opacity: 1; filter: blur(19px); }
-  86%, 100% { transform: translateX(calc(var(--edge-sign) * -16%)) scale(1.03); filter: blur(25px); opacity: 0; }
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(var(--edge-sign) * 14%)); }
 }
 @keyframes edge-destination-pan {
-  0%, 12% { transform: translateX(calc(var(--edge-sign) * 18%)) scale(1.04); opacity: 0; filter: blur(23px); }
-  65% { opacity: 1; filter: blur(13px); }
-  100% { transform: scale(.82); opacity: 1; filter: blur(3px); }
-}
-@keyframes edge-uncover { from { opacity: 1; } to { opacity: 0; } }
-.area-scenery-fade {
-  background: linear-gradient(#14131c44, #14131c66), var(--travel-scenery) center / cover;
-  backdrop-filter: blur(5px);
+  0% { transform: translateX(calc(var(--edge-sign) * -14%)); opacity: 0; }
+  14% { opacity: 0; }
+  85%, 100% { opacity: 1; }
+  100% { transform: translateX(0); }
 }
 .edge-player-left { --edge-exit: -7%; --edge-entry: 107%; }
 .edge-player-right { --edge-exit: 107%; --edge-entry: -7%; }
 .edge-player-depart { animation: player-edge-exit .42s linear forwards; }
-.edge-player-arrive { animation: player-edge-entry .43s ease-out both; }
+.edge-player-arrive { animation: player-edge-entry .56s ease-out both; }
 @keyframes player-edge-exit { to { left: var(--edge-exit); } }
 @keyframes player-edge-entry { from { left: var(--edge-entry); } }
+@media (prefers-reduced-motion: reduce) {
+  .travel-scenery-fade::after { animation: none; }
+}
 .encounter-freeze { animation: encounter-shake .22s ease-out both; pointer-events: none; }
 @keyframes encounter-shake { 20% { translate: 3px 0; } 45% { translate: -3px 0; } 70% { translate: 1px 0; } }
 
@@ -3415,15 +3538,14 @@ main, main * { font-weight: var(--game-font-weight, 400) !important; }
   .room-route-choice::before, .boss-ability-tooltip { transition: none; }
 }
 
-/* Blur the scenery throughout door travel while the doorway and player stay sharp. */
-.door-travel-scene .scenery-image { filter: blur(12px) brightness(.86); }
-.area-door-fade { overflow: hidden; background: transparent; backdrop-filter: none; }
-.area-door-fade::before {
-  content: '';
-  position: absolute;
-  inset: -22px;
-  background: linear-gradient(#14131c55, #14131c75), var(--travel-scenery) center / cover;
-  filter: blur(12px);
+.base-scene .scenery-image, .battle-landscape .scenery-image {
+  transition: filter .3s ease-out, translate .12s linear;
+}
+.travel-scene .scenery-image { filter: blur(13px) brightness(.86); }
+.area-door-fade::before, .area-door-fade::after { inset: -24px; }
+.area-door-fade { animation-timing-function: ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .base-scene .scenery-image, .battle-landscape .scenery-image { transition: none; }
 }
 .room-door .door-preview { filter: blur(3px); }
 .boss-equipment {

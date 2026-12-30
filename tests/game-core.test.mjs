@@ -1339,8 +1339,19 @@ assert.equal(awardVictory({ ...roomReward, defeatCounts: { foe: 100 } }).reward.
     minion.enemyHealth - healedKing.battleEnemies[1].enemyHealth);
   const moonWolf = bossFixture('moon_wolf', 1, 20);
   const claw = resolveEnemyTurn(moonWolf);
-  assert.equal(claw.battleEnemies.filter(enemy => enemy.enemyAppearance.type === 'wolf_pup').length, 6);
+  assert.equal(claw.battleEnemies.filter(enemy => enemy.enemyAppearance.type === 'wolf_pup').length, 3);
   assert.equal(advanceEnemyQueue(claw).enemyMove.name, 'Moon Fang');
+  const oldPups = Array.from({ length: 6 }, (_, index) => ({
+    ...claw.battleEnemies[1],
+    enemyAppearance: { ...claw.battleEnemies[1].enemyAppearance, id: `old-pup-${index}` },
+    enemyHealth: index < 2 ? 0 : 5,
+  }));
+  const oldBattle = migrateGame({ ...claw, battleEnemies: [claw.battleEnemies[0], ...oldPups],
+    enemyTurnIndex: 6, targetEnemy: 5 });
+  assert.equal(oldBattle.battleEnemies.length, 4);
+  assert.equal(oldBattle.battleEnemies[oldBattle.enemyTurnIndex].enemyAppearance.id, 'old-pup-5');
+  assert.equal(oldBattle.battleEnemies[oldBattle.targetEnemy].enemyAppearance.id, 'old-pup-4');
+  assert(oldBattle.battleEnemies.slice(1).every(enemy => enemy.enemyHealth > 0));
 
 }
 const routeStatRandom = Math.random;

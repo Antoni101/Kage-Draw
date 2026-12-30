@@ -255,9 +255,9 @@ const relicChoices = renderMenu('relicPicker', { game: { ...game, relicSlots: 2,
 const loadingArea = renderMenu('areaTransition', { transition: { area: 'desert', phase: 'cover' } }); assert.match(loadingArea, /Loading Desert/); assert.match(loadingArea, /area-transition-cover/);
 const revealingArea = renderMenu('areaTransition', { transition: { area: 'base', phase: 'reveal' } }); assert.match(revealingArea, /area-transition-reveal/);
 
-for (const [phase, scenery] of [['cover', 'desert'], ['reveal', 'base']]) {
-  const doorTravel = renderMenu('areaTransition', { transition: { phase, scenery, area: 'base', silent: true, viaDoor: true } });
-  assert.match(doorTravel, /area-scenery-fade area-door-fade/);
+for (const phase of ['cover', 'reveal']) {
+  const doorTravel = renderMenu('areaTransition', { transition: { phase, from: 'desert', area: 'base', silent: true, viaDoor: true } });
+  assert.match(doorTravel, /travel-scenery-fade area-door-fade/);
   assert.doesNotMatch(doorTravel, /Loading/);
 }
 
