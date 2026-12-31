@@ -3838,6 +3838,15 @@ function SaveSlotRow({ slot, save, mode, confirm, onPrimary, onDelete, onConfirm
     </div>}
   </div>;
 }
+function PortfolioLogo() {
+  return <a className="menu-portfolio-logo" href="https://anthony-bekhet.vercel.app/" aria-label="Anthony Bekhet’s portfolio">
+    <svg viewBox="0 0 80 45" width="59" height="33" aria-hidden="true">
+      <path fill="#f0f0ee" fillRule="evenodd" d="M2 21c2-6 7-9 14-9 8 0 13 5 13 12v11c0 2 1 3 3 3v6h-4c-3 0-5-1-6-4-3 3-6 5-11 5C4 45 0 41 0 35c0-6 5-10 12-10h9v-1c0-3-2-5-6-5-3 0-5 1-6 4zm19 10h-8c-3 0-5 1-5 4 0 2 2 3 5 3 4 0 8-3 8-7zM33 0h9v16c2-3 5-4 9-4 9 0 15 7 15 16 0 10-6 17-15 17-4 0-7-2-10-5v4h-8zm17 20c-5 0-8 3-8 8 0 6 3 9 8 9 4 0 8-3 8-9 0-5-4-8-8-8z" />
+      <circle cx="73" cy="38.5" r="6.2" fill="#aebfa8" />
+    </svg>
+  </a>;
+}
+
 function MainMenuControls({ page, setPage, hasSave, startNewGame, continueGame, openSlots, openOptions }) {
   if (page === 'play') return <div className="start-buttons" aria-label="Play menu"><button onClick={startNewGame}>New Game</button><button disabled={!hasSave} onClick={continueGame}>Continue Game</button><button onClick={() => openSlots('load')}>Load Game</button><button onClick={() => setPage('main')}>Back</button></div>;
   if (page === 'credits') return <div className="start-buttons credits-content" aria-label="Credits"><p>Created by Anthony Bekhet</p><a className="start-link" href="https://github.com/Antoni101/PortfolioWebsite" target="_blank" rel="noopener noreferrer">Portfolio</a><button onClick={() => setPage('main')}>Back</button></div>;
@@ -6146,7 +6155,7 @@ function App() {
     {started && autosaving && <div className="autosave-indicator" role="status" aria-label="Autosaving"><span aria-hidden="true">↻</span> Saving</div>}
     {started && <GoldHud gold={game.gold} change={coinChange} />}
     {started && tutorial && menu !== 'Merchant dialogue' && !campTalk && !showSkillsIntro && !transitioning && <GuideDialogue key={tutorial} message={tutorial} inBattle={scene === 'battle'} />}
-    {!runStarted && !opening && !tutorialChoice && <section className="start-screen" aria-label="Main menu"><MenuScenery /><p className="game-notes">Work in progress</p><div className="start-content"><p>A CARD BATTLE ADVENTURE</p><h1>KageDraw</h1><p className="start-credit">By Anthony Bekhet</p><MainMenuControls page={mainMenuPage} setPage={setMainMenuPage} hasSave={!!latestSavedGame()} startNewGame={() => whenLandscape(startNewGame)} continueGame={() => whenLandscape(continueGame)} openSlots={openSlots} openOptions={() => setShowSettings(true)} />{saveMessage && <p role="status">{saveMessage}</p>}</div></section>}
+    {!runStarted && !opening && !tutorialChoice && <section className="start-screen" aria-label="Main menu"><MenuScenery /><PortfolioLogo /><p className="game-notes">Work in progress</p><div className="start-content"><p>A CARD BATTLE ADVENTURE</p><h1>KageDraw</h1><p className="start-credit">By Anthony Bekhet</p><MainMenuControls page={mainMenuPage} setPage={setMainMenuPage} hasSave={!!latestSavedGame()} startNewGame={() => whenLandscape(startNewGame)} continueGame={() => whenLandscape(continueGame)} openSlots={openSlots} openOptions={() => setShowSettings(true)} />{saveMessage && <p role="status">{saveMessage}</p>}</div></section>}
     {tutorialChoice && <TutorialChoice choose={beginNewRun} />}
     {gameOver && <GameOverScreen victory={wonRun} report={game.victoryReport || game.deathReport || runSummary(game)} startNewGame={() => whenLandscape(startNewGame)} returnToMenu={() => { setStarted(false); setMainMenuPage('play'); }} />}
     {opening && <OpeningScene onName={name => setGame(previous => ({ ...previous, character: { ...defaultCharacter, ...previous.character, name } }))} onFinish={finishOpening} />}

@@ -397,6 +397,20 @@ button { font-size: calc(9px * var(--game-font-scale, 1)); line-height: 1.45; }
   to { transform: translate(calc(4% * var(--menu-drift-direction)), 2%) scale(1.29); }
 }
 .start-screen .start-content { position: relative; }
+.menu-portfolio-logo {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 6px;
+  border-radius: 6px;
+}
+.menu-portfolio-logo svg { display: block; filter: drop-shadow(0 2px 4px #111a); }
+.menu-portfolio-logo:hover { filter: brightness(1.15); }
+.menu-portfolio-logo:focus-visible { outline: 2px solid #d6e6cc; outline-offset: 2px; }
 .start-screen .game-notes { z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .menu-scenery-image {

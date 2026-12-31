@@ -1,6 +1,7 @@
 // Add player-facing changes at the top. A new feature or substantial rework counts as major.
 // Fixes, balance tweaks, and smaller presentation changes count as patches.
 export const changelogEntries = [
+  { version: 'Main menu portfolio link', date: '2026-12-31', changes: ['The ab. logo in the top-left of the main menu opens Anthony Bekhet’s portfolio.'] },
   { version: 'Main menu area slideshow', date: '2026-12-30', changes: ['The main menu slowly pans across blurred, zoomed-in scenery from all seven areas, crossfading every 90 seconds.'] },
   { version: 'Moon Pack, area travel, and boss defeats', date: '2026-12-30', changes: ['The Moon Wolf summons three pups, keeping the enemy lineup clear of your hand.', 'Walking between areas uses a continuous blurred sweep. Doors use a quick blurred crossfade before you emerge on the other side.', 'Defeated bosses break apart into fading sprite pieces and particles, with a brief impact frame and screen shake.'] },
   { version: 'Phone controls and expedition polish', date: '2026-12-30', major: true, changes: ['Phones get a full-screen menu, a rotate prompt that pauses gameplay, and larger controls and text in landscape. Walk, sprint, jump, and crouch from an on-screen movement pad.', 'Door travel keeps the scenery blurred. Enemies use their original defeat particles without leaving bodies in battle or exploration.', 'The Sand Pharaoh, Frost Giant, and Moon Wolf now use larger local enemy models with a royal headdress, a frost crown, and a moon collar respectively. Rocky Pass’s Guardian wears a stone helm.'] },
